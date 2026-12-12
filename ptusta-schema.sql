@@ -119,8 +119,10 @@ declare c public.classes; v_code text;
 begin
   if public.my_role() not in ('teacher','admin') then raise exception 'Yalnızca öğretmen sınıf açabilir'; end if;
   loop
-    v_code := upper(substr(replace(encode(gen_random_bytes(6),'base64'),'/',''),1,6));
-    v_code := regexp_replace(v_code, '[^A-Z0-9]', 'X', 'g');
+    v_code := '';
+    for i in 1..6 loop   -- karışan karakterler (O/0, I/1) yok
+      v_code := v_code || substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random()*32)::int, 1);
+    end loop;
     exit when not exists (select 1 from public.classes where join_code = v_code);
   end loop;
   insert into public.classes (name, school, teacher_id, join_code) values (p_name, p_school, auth.uid(), v_code) returning * into c;
