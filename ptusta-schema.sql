@@ -1,0 +1,218 @@
+-- ============================================================
+--  PT Usta — veritabanı kurulumu (Supabase / PostgreSQL)
+--  Adım 1: Bu dosyanın tamamını Supabase → SQL Editor'e yapıştırıp "Run" de.
+--  Roller: student (öğrenci) · teacher (öğretmen) · admin (süper admin) · pending (onay bekleyen öğretmen)
+-- ============================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------- Sınıflar ----------
+create table if not exists public.classes (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,                       -- "10/A Bilişim"
+  school      text,                                -- isteğe bağlı
+  teacher_id  uuid,                                -- profiles.id (aşağıda bağlanır)
+  join_code   text not null unique,                -- öğrencinin yazacağı katılım kodu (örn. ABC123)
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Profiller (her auth kullanıcısı için bir satır) ----------
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  username    text not null unique,                -- öğrencide giriş adı; öğretmende e-postanın başı
+  full_name   text not null default '',
+  role        text not null default 'student' check (role in ('student','teacher','admin','pending')),
+  class_id    uuid references public.classes(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  last_seen   timestamptz
+);
+alter table public.classes
+  drop constraint if exists classes_teacher_fk,
+  add constraint classes_teacher_fk foreign key (teacher_id) references public.profiles(id) on delete set null;
+
+-- ---------- İlerleme (öğrenci × anahtar) ----------
+--  key örnekleri: "done:2.6" (ders tamamlandı), "foy:14" (föy cevapları), "pr:2-1:5" (alıştırma),
+--  "exam:3" (sınav cevapları), "quiz:4.2" ... value: {"v":true} / {"ok":true} / {"a":[...]} gibi serbest JSON
+create table if not exists public.progress (
+  user_id     uuid not null references public.profiles(id) on delete cascade,
+  key         text not null,
+  kind        text not null,                       -- 'done' | 'foy' | 'practice' | 'exam' | 'quiz' | 'other'
+  value       jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, key)
+);
+create index if not exists progress_kind_idx on public.progress (kind);
+
+-- ---------- Notlar (daha önce kurulduysa aynı tablo; yoksa oluşturur) ----------
+create table if not exists public.notes (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  route   text not null,
+  body    text not null default '',
+  title   text,
+  lv      text,
+  at      bigint not null,
+  deleted boolean not null default false,
+  primary key (user_id, route)
+);
+
+-- ============================================================
+--  Yardımcı fonksiyonlar
+-- ============================================================
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role from public.profiles where id = auth.uid()), 'anon');
+$$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() = 'admin';
+$$;
+
+-- Bu öğretmen, verilen öğrencinin sınıfının öğretmeni mi?
+create or replace function public.teaches(student uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles p join public.classes c on c.id = p.class_id
+    where p.id = student and c.teacher_id = auth.uid()
+  );
+$$;
+
+-- Yeni kullanıcı kaydolunca profil satırını oluştur (metadata: username, full_name, join_code, want_teacher)
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_username text := coalesce(new.raw_user_meta_data->>'username', split_part(new.email,'@',1));
+  v_name     text := coalesce(new.raw_user_meta_data->>'full_name', '');
+  v_code     text := upper(trim(coalesce(new.raw_user_meta_data->>'join_code','')));
+  v_class    uuid;
+  v_role     text := 'student';
+begin
+  if coalesce(new.raw_user_meta_data->>'want_teacher','') in ('true','1') then
+    v_role := 'pending';                           -- öğretmen adayı; admin onaylar
+  elsif v_code <> '' then
+    select id into v_class from public.classes where join_code = v_code;
+  end if;
+  insert into public.profiles (id, username, full_name, role, class_id)
+  values (new.id, lower(v_username), v_name, v_role, v_class);
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users for each row execute function public.handle_new_user();
+
+-- Öğrenci sonradan sınıfa katılır / sınıf değiştirir
+create or replace function public.join_class(code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_class uuid; v_name text;
+begin
+  select id, name into v_class, v_name from public.classes where join_code = upper(trim(code));
+  if v_class is null then raise exception 'Katılım kodu bulunamadı'; end if;
+  update public.profiles set class_id = v_class where id = auth.uid();
+  return v_name;
+end $$;
+
+-- Öğretmen sınıf açar; kod otomatik üretilir
+create or replace function public.create_class(p_name text, p_school text default null) returns public.classes
+language plpgsql security definer set search_path = public as $$
+declare c public.classes; v_code text;
+begin
+  if public.my_role() not in ('teacher','admin') then raise exception 'Yalnızca öğretmen sınıf açabilir'; end if;
+  loop
+    v_code := upper(substr(replace(encode(gen_random_bytes(6),'base64'),'/',''),1,6));
+    v_code := regexp_replace(v_code, '[^A-Z0-9]', 'X', 'g');
+    exit when not exists (select 1 from public.classes where join_code = v_code);
+  end loop;
+  insert into public.classes (name, school, teacher_id, join_code) values (p_name, p_school, auth.uid(), v_code) returning * into c;
+  return c;
+end $$;
+
+-- Admin: rol değiştir (onay bekleyen öğretmeni onaylama vb.)
+create or replace function public.set_role(p_user uuid, p_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Yalnızca admin'; end if;
+  if p_role not in ('student','teacher','admin','pending') then raise exception 'Geçersiz rol'; end if;
+  update public.profiles set role = p_role where id = p_user;
+end $$;
+
+-- Kullanıcı adı kayıtta boş mu? (anon çağırabilir; yalnızca evet/hayır döner)
+create or replace function public.username_free(u text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.profiles where username = lower(trim(u)));
+$$;
+
+-- Son görülme
+create or replace function public.touch_seen() returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set last_seen = now() where id = auth.uid();
+$$;
+
+-- Öğretmen paneli: bir sınıfın özet tablosu
+create or replace function public.class_summary(p_class uuid)
+returns table (user_id uuid, username text, full_name text, last_seen timestamptz,
+               lessons_done int, foys_done int, practice_ok int, exams_done int, notes_n int)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.username, p.full_name, p.last_seen,
+    (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'done')::int,
+    (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'foy')::int,
+    (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'practice' and (g.value->>'ok') = 'true')::int,
+    (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'exam')::int,
+    (select count(*) from public.notes n where n.user_id = p.id and not n.deleted)::int
+  from public.profiles p
+  where p.class_id = p_class
+    and (public.is_admin() or exists (select 1 from public.classes c where c.id = p_class and c.teacher_id = auth.uid()))
+  order by p.full_name, p.username;
+$$;
+
+-- ============================================================
+--  Satır düzeyi güvenlik (RLS)
+-- ============================================================
+alter table public.profiles enable row level security;
+alter table public.classes  enable row level security;
+alter table public.progress enable row level security;
+alter table public.notes    enable row level security;
+
+-- profiles
+drop policy if exists "profil: kendim" on public.profiles;
+create policy "profil: kendim" on public.profiles for select using (id = auth.uid());
+drop policy if exists "profil: öğretmen öğrencilerini görür" on public.profiles;
+create policy "profil: öğretmen öğrencilerini görür" on public.profiles for select using (public.teaches(id));
+drop policy if exists "profil: admin hepsini görür" on public.profiles;
+create policy "profil: admin hepsini görür" on public.profiles for select using (public.is_admin());
+drop policy if exists "profil: adımı güncellerim" on public.profiles;
+create policy "profil: adımı güncellerim" on public.profiles for update using (id = auth.uid())
+  with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
+
+-- classes
+drop policy if exists "sınıf: öğretmen kendi sınıfları" on public.classes;
+create policy "sınıf: öğretmen kendi sınıfları" on public.classes for all using (teacher_id = auth.uid()) with check (teacher_id = auth.uid());
+drop policy if exists "sınıf: öğrenci kendi sınıfını görür" on public.classes;
+create policy "sınıf: öğrenci kendi sınıfını görür" on public.classes for select using (id = (select class_id from public.profiles where id = auth.uid()));
+drop policy if exists "sınıf: admin" on public.classes;
+create policy "sınıf: admin" on public.classes for all using (public.is_admin()) with check (public.is_admin());
+
+-- progress
+drop policy if exists "ilerleme: kendim" on public.progress;
+create policy "ilerleme: kendim" on public.progress for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "ilerleme: öğretmen okur" on public.progress;
+create policy "ilerleme: öğretmen okur" on public.progress for select using (public.teaches(user_id));
+drop policy if exists "ilerleme: admin okur" on public.progress;
+create policy "ilerleme: admin okur" on public.progress for select using (public.is_admin());
+
+-- notes
+drop policy if exists "kendi notlarim" on public.notes;
+create policy "kendi notlarim" on public.notes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "not: öğretmen okur" on public.notes;
+create policy "not: öğretmen okur" on public.notes for select using (public.teaches(user_id));
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.classes, public.progress, public.notes to authenticated;
+grant execute on function public.username_free(text) to anon, authenticated;
+grant execute on function public.join_class(text), public.create_class(text, text), public.set_role(uuid, text),
+  public.touch_seen(), public.class_summary(uuid), public.my_role(), public.is_admin(), public.teaches(uuid) to authenticated;
+
+-- ============================================================
+--  Kurulumdan SONRA, uygulamadan kendi hesabını açınca şunu çalıştır (kendini admin yapar):
+--    update public.profiles set role = 'admin' where username = 'KULLANICI_ADIN';
+-- ============================================================
