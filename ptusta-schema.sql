@@ -88,7 +88,7 @@ declare
   v_role     text := 'student';
 begin
   if coalesce(new.raw_user_meta_data->>'want_teacher','') in ('true','1') then
-    v_role := 'pending';                           -- öğretmen adayı; admin onaylar
+    v_role := 'teacher';                           -- öğretmen kaydı doğrudan öğretmen
   elsif v_code <> '' then
     select id into v_class from public.classes where join_code = v_code;
   end if;
@@ -129,14 +129,18 @@ begin
   return c;
 end $$;
 
--- Admin: rol değiştir (onay bekleyen öğretmeni onaylama vb.)
+-- Süper admin: öğretmen/öğrenci rolü değiştir (admin yapılamaz, admin değiştirilemez)
 create or replace function public.set_role(p_user uuid, p_role text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'Yalnızca admin'; end if;
-  if p_role not in ('student','teacher','admin','pending') then raise exception 'Geçersiz rol'; end if;
+  if not public.is_admin() then raise exception 'Yalnızca süper admin'; end if;
+  if p_role not in ('student','teacher') then raise exception 'Bu rol verilemez'; end if;
+  if (select role from public.profiles where id = p_user) = 'admin' then raise exception 'Süper adminin rolü değiştirilemez'; end if;
   update public.profiles set role = p_role where id = p_user;
 end $$;
+
+-- Tek süper admin: ikinci bir admin satırı oluşamaz
+create unique index if not exists profiles_one_admin on public.profiles ((true)) where role = 'admin';
 
 -- Kullanıcı adı kayıtta boş mu? (anon çağırabilir; yalnızca evet/hayır döner)
 create or replace function public.username_free(u text) returns boolean
@@ -215,6 +219,7 @@ grant execute on function public.join_class(text), public.create_class(text, tex
   public.touch_seen(), public.class_summary(uuid), public.my_role(), public.is_admin(), public.teaches(uuid) to authenticated;
 
 -- ============================================================
---  Kurulumdan SONRA, uygulamadan kendi hesabını açınca şunu çalıştır (kendini admin yapar):
---    update public.profiles set role = 'admin' where username = 'KULLANICI_ADIN';
+--  Kurulumdan SONRA: uygulamada Öğretmen sekmesinden süper admin e-postanla kaydol, sonra şunu çalıştır
+--  (yalnızca bir kez; veritabanı ikinci bir admine izin vermez):
+--    update public.profiles set role = 'admin' where username = 'EPOSTANIN_BASI';
 -- ============================================================
