@@ -776,7 +776,7 @@ async function supaCloud(){
   try{ var remote=await pull(); pushMissing(remote); flushPuts(); CLOUD.label='Hesabına bağlı — notların ve ilerlemen her cihazda'; cloudLabel() }
   catch(e){ CLOUD.label='Bulut hatası: '+(e.message||e)+' (tablo kurulumunu kontrol et)'; cloudLabel(); return false }
   clearInterval(supaTimer); supaTimer=setInterval(function(){ if(!document.hidden) pull().catch(function(){}) },60000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&CLOUD.kind==='supa') pull().catch(function(){}) });
+  supaCloud._pull=pull; if(!supaCloud._vis){ supaCloud._vis=true; document.addEventListener('visibilitychange',function(){ if(!document.hidden&&CLOUD.kind==='supa'&&supaCloud._pull) supaCloud._pull().catch(function(){}) }) }
   return true;
 }
 async function cloudStart(){ try{ if(await claudeCloud()) return; await supaCloud() }catch(e){ CLOUD.label='Notlar yalnızca bu cihazda saklanıyor'; cloudLabel() } }
@@ -806,7 +806,7 @@ function bindSupa(){
 }
 
 /* ---------- ödev (öğretmen) ---------- */
-function teacherOn(){ if(ACC&&ACC.profile&&(ACC.profile.role==='teacher'||ACC.profile.role==='admin')) return true; try{return localStorage.getItem('ptusta-teacher')==='1'}catch(e){return false}}
+function teacherOn(){ if(ACC&&ACC.profile&&(ACC.profile.role==='teacher'||ACC.profile.role==='admin')) return true; if(ACCOUNTS) return false; try{return localStorage.getItem('ptusta-teacher')==='1'}catch(e){return false}}
 function setTeacher(v){try{localStorage.setItem('ptusta-teacher',v?'1':'0')}catch(e){} $$('.tmode input').forEach(function(i){i.checked=v}); route(); toast(v?'Öğretmen modu açık: derslerin altında “Ödev ver” kutusu görünür':'Öğretmen modu kapalı')}
 function odevCfg(){try{return JSON.parse(localStorage.getItem('ptusta-odev')||'{}')}catch(e){return {}}}
 function odevSave(c){try{localStorage.setItem('ptusta-odev',JSON.stringify(c))}catch(e){}}
@@ -893,19 +893,25 @@ async function accInit(){
   if(!ACC._bound){ ACC._bound=true; sb.auth.onAuthStateChange(function(ev){ if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||ev==='USER_UPDATED') setTimeout(accLoad,0) }); }
   await accLoad();
 }
+function resetLocal(){ ST={done:{},foy:{},ans:{},pr:{},notes:{},last:'',owner:''}; _rawSave(); PROG.synced={}; IDX=null; buildNav() }
 async function accLoad(){
   var sb=ACC.sb; if(!sb) return;
+  var prevUid=ACC.user?ACC.user.id:null;
   var s=(await sb.auth.getSession()).data.session;
   ACC.user=s?s.user:null; ACC.profile=null;
+  if(ACC.user&&ST.owner&&ST.owner!==ACC.user.id) resetLocal();
+  if(ACC.user&&ST.owner!==ACC.user.id){ ST.owner=ACC.user.id; _rawSave() }
   if(ACC.user){
     var r=await sb.from('profiles').select('id,username,full_name,role,class_id,last_seen').eq('id',ACC.user.id).maybeSingle();
     ACC.profile=r.data||null;
     if(ACC.profile&&ACC.profile.class_id){ var c=await sb.from('classes').select('id,name,join_code').eq('id',ACC.profile.class_id).maybeSingle(); ACC.cls=c.data||null } else ACC.cls=null;
     sb.rpc('touch_seen').then(function(){},function(){});
     progressStart();
+    if(prevUid!==ACC.user.id){ try{ await supaCloud() }catch(e){} }
   } else { PROG.on=false }
-  ACC.ready=true; renderAcc(); $$('.tmode input').forEach(function(i){i.checked=teacherOn()});
-  var h=(location.hash||'').replace(/^#/,''); if(/^(hesap|sinifim|yonetim|ogrenci-)/.test(h)) route();
+  ACC.ready=true; renderAcc(); $$('.tmode').forEach(function(e){e.style.display=ACCOUNTS?'none':''}); $$('.tmode input').forEach(function(i){i.checked=teacherOn()});
+  var nowUid=ACC.user?ACC.user.id:null; var hh=(location.hash||'').replace(/^#/,'');
+  if(prevUid!==nowUid||/^(hesap|sinifim|yonetim|ogrenci-)/.test(hh)) route();
 }
 function renderAcc(){
   var box=$('#accBox'); if(!box) return;
@@ -920,7 +926,7 @@ function renderAcc(){
   box.innerHTML='<b>'+esc(name)+'</b><small>'+esc(p?roleName(p.role):'')+(ACC.cls?' · '+esc(ACC.cls.name):'')+'</small><div class="al">'+links+'</div>';
   $('#accOut').addEventListener('click',async function(e){e.preventDefault(); await accSignOut()});
 }
-async function accSignOut(){ try{ await ACC.sb.auth.signOut() }catch(e){} PROG.on=false; ACC.user=null; ACC.profile=null; ACC.cls=null; renderAcc(); toast('Çıkış yapıldı'); location.hash='ana-sayfa' }
+async function accSignOut(){ try{ await ACC.sb.auth.signOut() }catch(e){} PROG.on=false; clearTimeout(PROG.t); ACC.user=null; ACC.profile=null; ACC.cls=null; CLOUD.put=null; CLOUD.kind=null; CLOUD.label='Giriş yapmadın: notlar ve ilerleme yalnızca bu cihazda'; resetLocal(); renderAcc(); $$('.tmode').forEach(function(e){e.style.display='none'}); toast('Çıkış yapıldı'); location.hash='ana-sayfa' }
 function vUser(u){ return /^[a-z0-9._]{3,20}$/.test(u) }
 function accPage(){
   lvColor(null); crumb([['Ana sayfa','#ana-sayfa'],['Hesabım']]);
@@ -1168,7 +1174,7 @@ function route(){
 /* ---------- chrome ---------- */
 buildNav(); $$('.tmode input').forEach(function(i){i.checked=teacherOn(); i.addEventListener('change',function(){setTeacher(this.checked)})});
 window.addEventListener('hashchange',route);
-setTimeout(cloudStart,0); setTimeout(accInit,0); renderAcc();
+setTimeout(cloudStart,0); setTimeout(accInit,0); renderAcc(); if(ACCOUNTS){ $$('.tmode').forEach(function(e){e.style.display='none'}); try{localStorage.removeItem('ptusta-teacher')}catch(e){} }
 $('#zoom').addEventListener('click',function(){this.classList.remove('on')});
 document.addEventListener('keydown',function(e){if(e.key==='Escape') $('#zoom').classList.remove('on')});
 var MQ=window.matchMedia?window.matchMedia('(max-width:900px)'):{matches:false};
