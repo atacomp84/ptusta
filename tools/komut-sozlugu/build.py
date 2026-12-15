@@ -5,18 +5,24 @@ Yeniden çalıştırılabilir: eski kutuları söküp baştan üretir."""
 import re, json, html, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from engine import parse_pre, explain
-from gloss import G, GROUPS, c
+from gloss import G, GROUPS, c, fill
 from engine import explain
+from gloss_cards import CARDS
 
-OPEN = {'2.3'}   # CLI'ın öğretildiği ders: her komut açık gösterilir
-KX = re.compile(r'<div class="kx">.*?</div><!--/kx-->', re.S)
-CLI = re.compile(r'(<div class="cli">.*?<pre>(.*?)</pre></div>)', re.S)
+OPEN = set()
+KX = re.compile(r'<div class="kx(?: [^"]*)?">.*?</div><!--/kx-->', re.S)
+KXN = re.compile(r'<div class="kx(?: [^"]*)?">')
+PCDEV = re.compile(r'^(?:PC|Laptop|Server)[\w-]*$')
+
+def ispc(dev):
+    return bool(dev) and (dev.endswith('\\') or dev == 'ftp' or bool(PCDEV.match(dev)))
+CLI = re.compile(r'(<div class="cli(?: pc)?">.*?<pre>(.*?)</pre></div>)', re.S)
 
 def esc(s): return html.escape(s, quote=False)
 
 def modelabel(r):
     md, dev = r['mode'], r.get('dev') or ''
-    if md == '>' and dev.endswith('\\'): return 'bilgisayarda · Command Prompt'
+    if md == '>' and dev != 'ftp' and ispc(dev): return 'bilgisayarda · Command Prompt'
     if md == '>' and dev == 'ftp': return 'ftp&gt; oturumunda'
     names = {'>': 'kullanıcı modu', '#': 'yetkili mod', '(config)#': 'genel yapılandırma', '(config-if)#': 'arayüz modu',
              '(config-if-range)#': 'port aralığı modu', '(config-subif)#': 'alt arayüz modu', '(config-line)#': 'hat modu',
@@ -62,7 +68,34 @@ def row(r, full=True, hs=None):
 FIRST = {}
 WHERE = ['']
 
-def box(pre, seen, allseen=False, allopen=False, hs=None):
+WHEREMODE = {'>': 'Kullanıcı modunda', '#': 'Yetkili modda', '(config)#': 'Genel yapılandırma modunda', '(config-if)#': 'Arayüz modunda',
+             '(config-if-range)#': 'Port aralığı modunda', '(config-subif)#': 'Alt arayüz modunda', '(config-line)#': 'Hat modunda',
+             '(config-vlan)#': 'VLAN modunda', '(config-router)#': 'Yönlendirme protokolü modunda', '(dhcp-config)#': 'DHCP havuzu modunda'}
+
+def card(r):
+    """Kitapta ilk kez öğretilen komut için ayrıntılı kart."""
+    e, cd = r['e'], CARDS[r['e']['id']]
+    m = e['rx'].match(r['cmd']); x = {'mode': r['mode'], 'dev': r.get('dev'), 'if': r.get('ifc')}
+    F = lambda s: fill(s, m, x)
+    prompt = esc((r.get('dev') or 'Router') + r['mode'])
+    o = ['<div class="kk"><div class="kkh"><span class="kkb">Yeni komut</span><code>%s</code><span class="kks">Genel yazımı: <code>%s</code></span></div>' % (esc(r['cmd']), esc(e['syn']))]
+    o.append('<p><b>Neden gerekli?</b> %s</p>' % F(cd['neden']))
+    o.append('<div class="tw"><table class="kkp"><tr><th style="width:34%%">Parça</th><th>Görevi</th></tr>%s</table></div>' % ''.join(
+        '<tr><td><code>%s</code></td><td>%s</td></tr>' % (esc(a), bb) for a, bb in cd['parts'](m)))
+    o.append('<p class="kko"><b>Türkçe oku:</b> “%s”</p>' % F(cd['oku']))
+    o.append('<p><b>Nerede yazılır?</b> %s: <code>%s</code></p>' % (WHEREMODE.get(r['mode'], 'Şu modda'), prompt))
+    if cd.get('ek'): o.append('<p>%s</p>' % F(cd['ek']))
+    g = r['g']
+    if g:
+        lab, txt = g if isinstance(g, tuple) else ('Yazınca ne olur?', g)
+        o.append('<div class="kg"><span>%s</span><pre class="ko">%s</pre></div>' % (esc(lab if lab != 'Ekranda' else 'Yazınca ne olur?'), esc(txt)))
+    o.append('<p><b>Nasıl kontrol ederim?</b> %s</p>' % F(cd['kontrol']))
+    if r['h']: o.append('<p class="kh"><b>Dikkat:</b> %s</p>' % r['h'])
+    q, a = cd['sira']
+    o.append('<details class="kkq"><summary><b>Sıra sende:</b> %s</summary><div>%s</div></details></div>' % (F(q), F(a)))
+    return ''.join(o)
+
+def box(pre, seen, allseen=False, allopen=False, hs=None, preview=False):
     lines = parse_pre(pre)
     ctx = {}
     rows, done, ids = [], set(), set()
@@ -75,26 +108,34 @@ def box(pre, seen, allseen=False, allopen=False, hs=None):
         k = (mode, cmd.lower())
         if k in done: continue
         done.add(k); rows.append(r)
-        if r['e']['id'] not in FIRST: FIRST[r['e']['id']] = (r, WHERE[0])
     if not rows: return ''
+    # Seviye 1'deki IOS blokları ön izlemedir: açıklama kısa ve katlı, 'öğrenildi' sayılmaz
+    if preview and not any(ispc(r.get('dev')) for r in rows):
+        return ('<div class="kx kxp"><div class="kxh">Ön izleme: şimdilik yaz ve sonucu gözle</div>'
+                '<p class="kxn">Bu komutları henüz öğrenmedin; burada amaç yalnızca ne olduğunu görmek. Nasıl okunduklarını ve neden böyle yazıldıklarını Ders 2.3’ten itibaren adım adım öğreneceksin.</p>'
+                '<details class="kxm solo"><summary>Merak edersen: bu %d komut kısaca ne yapıyor?</summary>%s</details></div><!--/kx-->') % (
+                    len(rows), ''.join(row(r, False) for r in rows))
+    for r in rows:
+        if r['e']['id'] not in FIRST: FIRST[r['e']['id']] = (r, WHERE[0])
     new, old = [], []
     for r in rows:
         vk = vkey(r)
         first_here = r['e']['id'] not in ids
         ids.add(r['e']['id'])
         if vk not in seen and not allseen:
-            new.append(row(r, True, hs)); seen.add(vk)
+            new.append(card(r) if r['e']['id'] in CARDS and first_here else row(r, True, hs)); seen.add(vk)
         else:
             old.append(row(r, allopen and first_here, hs))
             seen.add(vk)
-    o = ['<div class="kx">']
+    allcards = bool(new) and all(x.startswith('<div class="kk">') for x in new)
+    o = ['<div class="kx%s">' % (' kxk' if allcards else '')]
     if allopen:
         hs2 = set()
         new, old = [x for x in new + old], []
         # sırayı koru
         new = [row(r, True, hs2) for r in rows]
     if new:
-        o.append('<div class="kxh">Satır satır: bu komutlar ne yapıyor?</div>' + ''.join(new))
+        o.append(('' if allcards else '<div class="kxh">Satır satır: bu komutlar ne yapıyor?</div>') + ''.join(new))
         if old:
             o.append('<details class="kxm"><summary>Bu bloktaki diğer %d komut (daha önce gördüklerin)</summary>%s</details>' % (len(old), ''.join(old)))
     else:
@@ -102,10 +143,10 @@ def box(pre, seen, allseen=False, allopen=False, hs=None):
     o.append('</div><!--/kx-->')
     return ''.join(o)
 
-def inject(s, seen, allseen=False, allopen=False):
+def inject(s, seen, allseen=False, allopen=False, preview=False):
     s = KX.sub('', s)
     hs = set()
-    return CLI.sub(lambda m: m.group(1) + box(m.group(2), seen, allseen, allopen, hs), s)
+    return CLI.sub(lambda m: m.group(1) + box(m.group(2), seen, allseen, allopen, hs, preview), s)
 
 EXTRA = {  # kitapta CLI bloğunda geçmeyen ama sözlükte olan komutlar için örnek
     'nodomlookup': ('R1', '(config)#', 'no ip domain-lookup'),
@@ -178,20 +219,12 @@ def glossary_page(first):
 def process(D):
     seen = set(); n = [0]
     FIRST.clear()
-    def cnt(a, b): n[0] += b.count('<div class="kx">'); return b
-    for L in D['levels']:
+    def cnt(a, b): n[0] += len(KXN.findall(b)); return b
+    for li, L in enumerate(D['levels']):
         for x in L['lessons']:
             WHERE[0] = x['num']
             for k in ('html', 'ex', 'sol_html', 'foy_html'):
-                if x.get(k): x[k] = cnt(0, inject(x[k], seen, False, x['num'] in OPEN and k == 'html'))
-    # 2.3: iki dosya bölümü (ikinci komut bloğunun kutusundan hemen sonra)
-    for L in D['levels']:
-        for x in L['lessons']:
-            if x['num'] == '2.3':
-                s = KXS.sub('', x['html'])
-                mark = '<h3>Hayat kurtaran klavye alışkanlıkları</h3>'
-                assert mark in s
-                x['html'] = s.replace(mark, SEC23 + mark, 1)
+                if x.get(k): x[k] = cnt(0, inject(x[k], seen, False, x['num'] in OPEN and k == 'html', preview=(li == 0)))
     WHERE[0] = ''
     for lab in D.get('labs13', []):
         if lab.get('html'): lab['html'] = cnt(0, inject(lab['html'], seen, True))
@@ -220,7 +253,24 @@ details.kxm>summary{cursor:pointer;padding:8px 0 9px;font-weight:600;font-size:1
 details.kxm.solo>summary{color:var(--lv)}
 details.kxc>summary small{margin-left:auto;font-weight:400;font-size:12.5px;color:var(--muted)}
 .kxs{margin:26px 0}.kxs h3{margin-top:0}
-@media (max-width:640px){.kr{grid-template-columns:minmax(0,1fr);gap:2px}.kx{padding:10px 11px 2px}}
+.kx.kxk{border:0;background:none;padding:0;margin:-4px 0 26px}
+.kk{border:1px solid var(--line);border-top:3px solid var(--lv);border-radius:12px;background:var(--panel);padding:13px 16px 6px;margin:0 0 14px}
+.kk p{margin:0 0 9px;line-height:1.58}
+.kkh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}
+.kkh .kkb{font:700 11px var(--sat);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--lv);border-radius:6px;padding:3px 8px}
+.kkh>code{font:500 15px var(--mono);white-space:pre-wrap;word-break:break-word}
+.kkh .kks{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.kk .tw{margin:0 0 10px}.kk table.kkp td,.kk table.kkp th{padding:6px 10px;vertical-align:top}
+.kk .kko{font-size:1.03em}
+.kk .kg{margin:0 0 10px}.kk p.kh{font-size:.94em;color:var(--warn-i);background:var(--warn);border:1px solid var(--warn-b);border-radius:8px;padding:6px 10px}
+details.kkq{border:1px solid var(--task-b);background:var(--task);border-radius:10px;margin:2px 0 10px}
+details.kkq>summary{cursor:pointer;padding:9px 12px;line-height:1.5}details.kkq>summary b{color:var(--task-i)}
+details.kkq>div{padding:0 12px 10px;line-height:1.55}details.kkq[open]>summary{border-bottom:1px solid var(--task-b);margin-bottom:9px}
+.kx.kxp{border-left-color:var(--life-i,#9a7b22);background:var(--life)}.kx.kxp>.kxh{color:var(--life-i,#9a7b22)}
+.kx .kxn{margin:4px 0 8px;font-size:.95em;line-height:1.55}
+.cli.pc{background:#0f1c33;border-color:#0f1c33}.cli.pc .bar{background:#1c3557}.cli.pc .bar span{color:#b6cdea}.cli.pc .bar i{background:#34507a}
+.kst{font-weight:700;margin:26px 0 -6px}.kst span{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--lv);color:#fff;font-size:13.5px;margin-right:8px}
+@media (max-width:640px){.kr{grid-template-columns:minmax(0,1fr);gap:2px}.kx{padding:10px 11px 2px}.kkh .kks{margin-left:0;width:100%}.kk{padding:12px 12px 4px}}
 @media print{details.kxm>summary{display:none}}
 /*-kx*/'''
 CSSRE = re.compile(r'/\*kx\*/.*?/\*-kx\*/', re.S)
