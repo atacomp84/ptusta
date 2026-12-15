@@ -16,7 +16,7 @@ PCDEV = re.compile(r'^(?:PC|Laptop|Server)[\w-]*$')
 
 def ispc(dev):
     return bool(dev) and (dev.endswith('\\') or dev == 'ftp' or bool(PCDEV.match(dev)))
-CLI = re.compile(r'(<div class="cli(?: pc)?">.*?<pre>(.*?)</pre></div>)', re.S)
+CLI = re.compile(r'(<div class="cli(?: pc| pv)?">.*?<pre>(.*?)</pre></div>)', re.S)
 
 def esc(s): return html.escape(s, quote=False)
 
@@ -66,6 +66,7 @@ def row(r, full=True, hs=None):
     return ''.join(o)
 
 FIRST = {}
+CARDED = set()
 WHERE = ['']
 
 WHEREMODE = {'>': 'Kullanıcı modunda', '#': 'Yetkili modda', '(config)#': 'Genel yapılandırma modunda', '(config-if)#': 'Arayüz modunda',
@@ -85,11 +86,14 @@ def card(r):
     o.append('<p class="kko"><b>Türkçe oku:</b> “%s”</p>' % F(cd['oku']))
     o.append('<p><b>Nerede yazılır?</b> %s: <code>%s</code></p>' % (WHEREMODE.get(r['mode'], 'Şu modda'), prompt))
     if cd.get('ek'): o.append('<p>%s</p>' % F(cd['ek']))
-    g = r['g']
+    g = r['g']; kpre = ''
     if g:
         lab, txt = g if isinstance(g, tuple) else ('Yazınca ne olur?', g)
-        o.append('<div class="kg"><span>%s</span><pre class="ko">%s</pre></div>' % (esc(lab if lab != 'Ekranda' else 'Yazınca ne olur?'), esc(txt)))
-    o.append('<p><b>Nasıl kontrol ederim?</b> %s</p>' % F(cd['kontrol']))
+        if lab.startswith('Kontrol'):
+            kpre = '<div class="kg"><pre class="ko">%s</pre></div>' % esc(txt)
+        else:
+            o.append('<div class="kg"><span>%s</span><pre class="ko">%s</pre></div>' % (esc(lab if lab != 'Ekranda' else 'Yazınca ne olur?'), esc(txt)))
+    o.append('<p><b>Nasıl kontrol ederim?</b> %s</p>%s' % (F(cd['kontrol']), kpre))
     if r['h']: o.append('<p class="kh"><b>Dikkat:</b> %s</p>' % r['h'])
     q, a = cd['sira']
     o.append('<details class="kkq"><summary><b>Sıra sende:</b> %s</summary><div>%s</div></details></div>' % (F(q), F(a)))
@@ -110,6 +114,11 @@ def box(pre, seen, allseen=False, allopen=False, hs=None, preview=False):
         done.add(k); rows.append(r)
     if not rows: return ''
     # Seviye 1'deki IOS blokları ön izlemedir: açıklama kısa ve katlı, 'öğrenildi' sayılmaz
+    if preview == 'pv':
+        return ('<div class="kx kxp"><div class="kxh">Ön gösterim: bu konunun kendi dersi var</div>'
+                '<p class="kxn">Bu komutlar burada yalnızca fikir vermesi için gösteriliyor; şimdi yazman ya da ezberlemen gerekmiyor. Adım adım anlatımı, blok başlığında yazan derstedir.</p>'
+                '<details class="kxm solo"><summary>Merak edersen: bu %d komut kısaca ne yapıyor?</summary>%s</details></div><!--/kx-->') % (
+                    len(rows), ''.join(row(r, False) for r in rows))
     if preview and not any(ispc(r.get('dev')) for r in rows):
         return ('<div class="kx kxp"><div class="kxh">Ön izleme: şimdilik yaz ve sonucu gözle</div>'
                 '<p class="kxn">Bu komutları henüz öğrenmedin; burada amaç yalnızca ne olduğunu görmek. Nasıl okunduklarını ve neden böyle yazıldıklarını Ders 2.3’ten itibaren adım adım öğreneceksin.</p>'
@@ -123,7 +132,11 @@ def box(pre, seen, allseen=False, allopen=False, hs=None, preview=False):
         first_here = r['e']['id'] not in ids
         ids.add(r['e']['id'])
         if vk not in seen and not allseen:
-            new.append(card(r) if r['e']['id'] in CARDS and first_here else row(r, True, hs)); seen.add(vk)
+            if r['e']['id'] in CARDS and r['e']['id'] not in CARDED:
+                CARDED.add(r['e']['id']); new.append(card(r))
+            else:
+                new.append(row(r, True, hs))
+            seen.add(vk)
         else:
             old.append(row(r, allopen and first_here, hs))
             seen.add(vk)
@@ -146,7 +159,7 @@ def box(pre, seen, allseen=False, allopen=False, hs=None, preview=False):
 def inject(s, seen, allseen=False, allopen=False, preview=False):
     s = KX.sub('', s)
     hs = set()
-    return CLI.sub(lambda m: m.group(1) + box(m.group(2), seen, allseen, allopen, hs, preview), s)
+    return CLI.sub(lambda m: m.group(1) + box(m.group(2), seen, allseen, allopen, hs, 'pv' if m.group(1).startswith('<div class="cli pv"') else preview), s)
 
 EXTRA = {  # kitapta CLI bloğunda geçmeyen ama sözlükte olan komutlar için örnek
     'nodomlookup': ('R1', '(config)#', 'no ip domain-lookup'),
@@ -218,7 +231,7 @@ def glossary_page(first):
 
 def process(D):
     seen = set(); n = [0]
-    FIRST.clear()
+    FIRST.clear(); CARDED.clear()
     def cnt(a, b): n[0] += len(KXN.findall(b)); return b
     for li, L in enumerate(D['levels']):
         for x in L['lessons']:
@@ -268,6 +281,7 @@ details.kkq>summary{cursor:pointer;padding:9px 12px;line-height:1.5}details.kkq>
 details.kkq>div{padding:0 12px 10px;line-height:1.55}details.kkq[open]>summary{border-bottom:1px solid var(--task-b);margin-bottom:9px}
 .kx.kxp{border-left-color:var(--life-i,#9a7b22);background:var(--life)}.kx.kxp>.kxh{color:var(--life-i,#9a7b22)}
 .kx .kxn{margin:4px 0 8px;font-size:.95em;line-height:1.55}
+.cli.pv{opacity:.92}.cli.pv .bar span{color:#e0c27a}
 .cli.pc{background:#0f1c33;border-color:#0f1c33}.cli.pc .bar{background:#1c3557}.cli.pc .bar span{color:#b6cdea}.cli.pc .bar i{background:#34507a}
 .kst{font-weight:700;margin:26px 0 -6px}.kst span{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--lv);color:#fff;font-size:13.5px;margin-right:8px}
 @media (max-width:640px){.kr{grid-template-columns:minmax(0,1fr);gap:2px}.kx{padding:10px 11px 2px}.kkh .kks{margin-left:0;width:100%}.kk{padding:12px 12px 4px}}

@@ -63,3 +63,124 @@ CARDS = {
   sira=('Sırayı ters yazarsan (<code>copy startup-config running-config</code>) ne olur?',
         'Kopyalama ters yöne gider: kayıtlı ayarlar çalışan ayarların üzerine eklenir ve yaptığın yeni değişiklikler <b>kaydedilmemiş</b> olur. <code>copy</code> komutunda sıra her zaman “önce kaynak, sonra hedef”tir.')),
 }
+
+# ───────── Ders 2.4 – 2.6 ve 3.1 – 3.3 ─────────
+def _iftype(n):
+    low = n.lower().replace(' ', '')
+    t = {'g': 'g = GigabitEthernet', 'f': 'fa = FastEthernet', 's': 's = Serial'}.get(low[0], '')
+    return 'Değer: hangi port. Tür + numara yazılır (%s; %s = yuva/port numarası).' % (t, __import__('re').sub(r'^[a-z]+', '', low))
+
+def _plen(mask):
+    import ipaddress
+    return ipaddress.ip_network('0.0.0.0/' + mask).prefixlen
+
+CARDS.update({
+ 'ifvlan': dict(
+  neden='Switch’in portlarına IP adresi verilmez; onlar yalnızca çerçeve taşır. Ama switch’e ağ üzerinden bağlanıp onu yönetebilmek için switch’in kendisine bir adres gerekir. Bu adres, kablo takılmayan sanal bir arayüze verilir.',
+  parts=lambda m: [('interface', 'Kalıp: üzerinde çalışacağım arayüzü seçiyorum. Bundan sonra yazdıklarım yalnızca ona uygulanır.'), ('vlan', 'Arayüzün türü: bir VLAN’ın sanal arayüzü (fiziksel port değil).'), (m.group(1), 'Değer: hangi VLAN. Fabrikada bütün portlar 1 numaralı VLAN’dadır.')],
+  oku='$1 numaralı VLAN’ın sanal arayüzünü seç; sıradaki ayarlar ona ait.',
+  kontrol='Satır başı <code>(config-if)#</code> olduysa arayüzün içindesin.',
+  sira=('Bu komuttan sonra <code>ip address</code> yazmadan <code>exit</code> yazarsan arayüzün adresi olur mu?', 'Olmaz. <code>interface …</code> yalnızca “hangisi?” sorusunu cevaplar, kendisi hiçbir ayar yapmaz. Asıl ayar, içine girdikten sonra yazdığın komutlardır.')),
+ 'if': dict(
+  neden='Bir porta özel ayar (açıklama, hız, adres) verebilmek için önce “hangi port?” sorusunu cevaplaman gerekir.',
+  parts=lambda m: [('interface', 'Kalıp: üzerinde çalışacağım arayüzü seçiyorum.'), (m.group(1), _iftype(m.group(1)))],
+  oku='$1 portunu seç; sıradaki ayarlar ona ait.',
+  kontrol='Satır başı <code>(config-if)#</code> olur. Hangi portun içinde olduğun satır başında yazmaz; emin değilsen komutu yeniden yaz.',
+  sira=('Switch’in 5 numaralı FastEthernet portunu seç. Oradan 6 numaralı porta geçmek için önce <code>exit</code> yazman gerekir mi?', '<code>interface fa0/5</code>. Gerekmez: arayüz modundayken doğrudan <code>interface fa0/6</code> yazabilirsin.')),
+ 'ipaddr': dict(
+  neden='Seçtiğin arayüzün henüz adresi yok. Adresi olmayan arayüz IP ağına katılamaz; kimse ona ping atamaz, o da kimseye ulaşamaz.',
+  parts=lambda m: [('ip address', 'Komut: içinde bulunduğum arayüze IP adresi tanımla.'), (m.group(1), 'Değer 1: arayüzün adresi.'), (m.group(2), 'Değer 2: alt ağ maskesi (/%d). Adresin hangi kısmının ağı gösterdiğini söyler; yazılması zorunludur.' % _plen(m.group(2)))],
+  oku='Bu arayüzün adresi $1, maskesi $2 olsun.',
+  kontrol='<code>show ip interface brief</code> yaz; arayüzün satırında <code>$1</code> adresini görmelisin.',
+  sira=('Aynı arayüze <code>192.168.5.1</code> adresini /24 maskeyle ver. Komutu yaz.', '<code>ip address 192.168.5.1 255.255.255.0</code>. /24 = 255.255.255.0. Yeni adres eskisinin yerine geçer; önce silmen gerekmez.')),
+ 'noshut': dict(
+  neden='Arayüze adres verdin ama arayüz kapalıysa üzerinden hiçbir şey geçmez. Router arayüzleri ve switch’in sanal arayüzleri kapalı başlar.',
+  parts=lambda m: [('no', 'Önek: arkasındaki ayarı geri al.'), ('shutdown', 'Ayar: arayüzü kapat. İkisi birlikte “kapatmayı geri al”, yani <b>aç</b> demektir.')],
+  oku='Bu arayüzü aç.',
+  kontrol='<code>show ip interface brief</code> çıktısında arayüzün <code>Status</code> ve <code>Protocol</code> sütunları <code>up</code> / <code>up</code> olmalı.',
+  sira=('Bir portu bilerek kapatmak istersen ne yazarsın? Kapatınca <code>show ip interface brief</code> ne gösterir?', '<code>shutdown</code>. Tabloda <code>administratively down</code> yazar: “yönetici bilerek kapattı” demektir.')),
+ 'defgw': dict(
+  neden='Switch’in adresi var ama yalnızca kendi ağındaki cihazlarla konuşabiliyor. Başka bir ağdaki bilgisayardan ona bağlandığında, switch cevabı nereye göndereceğini bilmelidir.',
+  parts=lambda m: [('ip', 'Kalıp: IP ile ilgili bir ayar.'), ('default-gateway', 'Ayar: varsayılan ağ geçidi; “kendi ağımda olmayan her yere buradan çıkarım”.'), (m.group(1), 'Değer: router’ın bu ağdaki adresi.')],
+  oku='Kendi ağımın dışındaki her hedef için paketi $1 adresine gönder.',
+  kontrol='<code>show running-config</code> içinde <code>ip default-gateway $1</code> satırını görürsün. Asıl sınav: başka bir ağdaki bilgisayardan switch’e ping atmak.',
+  sira=('Ağ geçidi <code>192.168.50.1</code> olan bir ağdaki switch için komutu yaz. Bu komut arayüz modunda mı, genel yapılandırma modunda mı yazılır?', '<code>ip default-gateway 192.168.50.1</code>; genel yapılandırma modunda (<code>(config)#</code>). Tek bir arayüzün değil, switch’in tamamının ayarıdır; bu yüzden önce <code>exit</code> ile arayüzden çıkılır.')),
+ 'showipintbr': dict(
+  neden='Ayarları yazdın; “oldu mu?” sorusunun cevabını cihazdan alman gerekir. Bu komut bütün arayüzlerin durumunu tek tabloda verir ve bir şey çalışmadığında ilk bakılan yerdir.',
+  parts=lambda m: [('show', 'Kalıp: göster. Hiçbir ayarı değiştirmez.'), ('ip interface', 'Neyi: arayüzlerin IP bilgisini.'), ('brief', 'Nasıl: kısa bir özet tablo olarak.')],
+  oku='Arayüzlerin IP bilgisini özet olarak göster.',
+  kontrol='Bu komutun kendisi bir kontrol komutudur. Aradığın arayüzün satırında üç şeye bak: adres doğru mu, <code>Status</code> up mı, <code>Protocol</code> up mı?',
+  sira=('Bir arayüzün satırında <code>administratively down</code> yazıyor. Sorun kabloda mı, ayarda mı? Çözümü ne?', 'Ayarda: arayüz kapalı. İçine girip <code>no shutdown</code> yaz. Kablo ya da karşı uç sorunu olsaydı yalnızca <code>down</code> yazardı.')),
+ 'iproute': dict(
+  neden='Router yalnızca kendisine doğrudan bağlı ağları tanır. Öteki router’ın arkasındaki ağı kendiliğinden bilemez ve o ağa giden paketi atar. Yolu ona senin öğretmen gerekir.',
+  parts=lambda m: [('ip route', 'Komut: yönlendirme tablosuna elle bir yol ekle.'), (m.group(1), 'Değer 1: hedef ağ (gidilecek yer).'), (m.group(2), 'Değer 2: hedef ağın maskesi.'), (m.group(3), 'Değer 3: sonraki durak; paketi teslim edeceğin komşu router’ın sana bakan adresi.')],
+  oku='$1 ağına gidecek paketleri $3 adresindeki router’a teslim et.',
+  kontrol='<code>show ip route</code> yaz; başında <code>S</code> (statik) harfi olan satır senin yazdığın rotadır.',
+  sira=('Hedef ağ <code>192.168.5.0</code>, maskesi <code>255.255.255.0</code>, sonraki router’ın adresi <code>10.0.0.6</code>. Komutu kendin yaz.', '<code>ip route 192.168.5.0 255.255.255.0 10.0.0.6</code>. Unutma: karşıdaki router’a da dönüş rotası yazılmazsa ping gider, cevabı dönemez.')),
+ 'showiproute': dict(
+  neden='Router bir paketi iletirken yalnızca yönlendirme tablosuna bakar. Rotanın tabloya girip girmediğini görmeden “yazdım, oldu” diyemezsin.',
+  parts=lambda m: [('show', 'Kalıp: göster. Hiçbir ayarı değiştirmez.'), ('ip route', 'Neyi: yönlendirme tablosunu.')],
+  oku='Bildiğin bütün ağları ve onlara hangi yoldan gittiğini göster.',
+  kontrol='Bu komutun kendisi bir kontrol komutudur. Her satırın başındaki harfe bak: <code>C</code> doğrudan bağlı, <code>S</code> elle yazılmış rota.',
+  sira=('Rotayı yazdın ama tabloda <code>S</code> satırı yok. En olası sebep ne?', 'Sonraki durak adresine giden arayüz kapalı ya da adresi yanlış. Router, ulaşamadığı bir sonraki durağı gösteren rotayı tabloya almaz. Önce <code>show ip interface brief</code> ile arayüze bak.')),
+ 'vlan': dict(
+  neden='Fabrika ayarında switch’in bütün portları tek ağdadır (VLAN 1). Bölümleri birbirinden ayırmak için önce yeni VLAN’ların switch’te var olması gerekir.',
+  parts=lambda m: [('vlan', 'Komut: bir VLAN oluştur; zaten varsa içine gir.'), (m.group(1), 'Değer: VLAN numarası (2–1001). Sen seçersin; aynı VLAN için bütün switch’lerde aynı numarayı kullanırsın.')],
+  oku='$1 numaralı VLAN’ı oluştur ve ayarlarına gir.',
+  kontrol='Satır başı <code>(config-vlan)#</code> olur. <code>show vlan brief</code> çıktısında yeni VLAN’ı listede görürsün.',
+  sira=('30 numaralı bir VLAN oluştur ve adını <code>SATIS</code> koy. İki komutu sırayla yaz.', '<code>vlan 30</code>, ardından <code>name SATIS</code>.')),
+ 'vlanname': dict(
+  neden='Numaralar unutulur: üç ay sonra VLAN 20’nin hangi bölüme ait olduğunu hatırlamazsın.',
+  parts=lambda m: [('name', 'Komut: içinde bulunduğum VLAN’a ad ver.'), (m.group(1), 'Değer: ad. Sen seçersin; boşluk içeremez.')],
+  oku='Bu VLAN’ın adı $1 olsun.',
+  kontrol='<code>show vlan brief</code> çıktısında numaranın yanındaki <code>Name</code> sütununda görürsün.',
+  sira=('Bu komutu <code>SW1(config)#</code> satırında yazarsan ne olur?', '<code>% Invalid input</code> alırsın. <code>name</code>, VLAN modunun komutudur; önce <code>vlan 10</code> yazıp <code>(config-vlan)#</code> moduna girmelisin. Satır başına bakma alışkanlığı tam bu hatayı önler.')),
+ 'ifrange': dict(
+  neden='On portu aynı VLAN’a koymak için on kez <code>interface …</code> yazmak hem uzundur hem hataya açıktır.',
+  parts=lambda m: [('interface', 'Kalıp: arayüz seçiyorum.'), ('range', 'Seçenek: tek port değil, bir aralık.'), (m.group(1), 'Değer: ilk port, tire, son portun numarası.')],
+  oku='$1 aralığındaki portların hepsini birden seç.',
+  kontrol='Satır başı <code>(config-if-range)#</code> olur; bundan sonra yazdığın her komut aralıktaki bütün portlara uygulanır.',
+  sira=('<code>fa0/5</code> ile <code>fa0/8</code> arasındaki dört portu birden seç.', '<code>interface range fa0/5 - 8</code>')),
+ 'swaccess': dict(
+  neden='Bir switch portu iki türden biri olur: tek VLAN taşıyan erişim (access) portu ya da çok VLAN taşıyan trunk. Bilgisayar takılan port access olmalıdır; bunu açıkça yazmazsan port, karşı ucun teklifine göre kendiliğinden trunk olmaya çalışabilir.',
+  parts=lambda m: [('switchport', 'Kalıp: bu portun switch (Katman 2) ayarı.'), ('mode', 'Neyi: portun çalışma türünü.'), ('access', 'Değer: erişim portu; tek VLAN, uç cihaz için.')],
+  oku='Bu port, tek bir VLAN’a ait erişim portu olsun.',
+  kontrol='<code>show interfaces fa0/1 switchport</code> çıktısında <code>Administrative Mode: static access</code> yazar.',
+  sira=('İlk kez gördüğün bir komut <code>switchport</code> ile başlıyor. Hangi tür cihazda ve hangi modda yazıldığını tahmin et.', 'Switch’te, arayüz modunda (<code>(config-if)#</code>). <code>switchport</code> ile başlayan her komut bir switch portunun ayarıdır; router arayüzlerinde bu komut yoktur.')),
+ 'swaccvlan': dict(
+  neden='Port access oldu ama hâlâ VLAN 1’de duruyor. Onu doğru VLAN’a taşımazsan VLAN’ı oluşturmuş olman hiçbir şeyi değiştirmez.',
+  parts=lambda m: [('switchport', 'Kalıp: bu portun switch ayarı.'), ('access', 'Hangi ayar: erişim portuyla ilgili.'), ('vlan', 'Neyi: VLAN üyeliğini.'), (m.group(1), 'Değer: portun üye olacağı VLAN numarası.')],
+  oku='Bu port $1 numaralı VLAN’a üye olsun.',
+  kontrol='<code>show vlan brief</code> yaz; port artık VLAN 1 satırında değil, yeni VLAN’ın satırında görünmeli.',
+  sira=('<code>fa0/5</code>–<code>fa0/8</code> portlarını VLAN 30’a koy. Üç komutu sırayla yaz.', '<code>interface range fa0/5 - 8</code>, <code>switchport mode access</code>, <code>switchport access vlan 30</code>.')),
+ 'showvlan': dict(
+  neden='VLAN’ları oluşturup portları atadın. Hangi portun gerçekte hangi VLAN’da olduğunu tek bakışta görmeden işin bittiğinden emin olamazsın.',
+  parts=lambda m: [('show', 'Kalıp: göster. Hiçbir ayarı değiştirmez.'), ('vlan', 'Neyi: VLAN’ları ve üye portlarını.'), ('brief', 'Nasıl: kısa bir özet tablo olarak.')],
+  oku='VLAN’ları ve her birindeki portları özet olarak göster.',
+  kontrol='Bu komutun kendisi bir kontrol komutudur. İki şeye bak: VLAN listede var mı, portlar doğru satırda mı?',
+  sira=('Çıktıda <code>Fa0/3</code> hâlâ VLAN 1 satırında duruyor. Ne unutulmuş olabilir?', 'O port için <code>switchport access vlan …</code> yazılmamış ya da <code>interface range</code> aralığı o portu kapsamıyor.')),
+ 'swtrunk': dict(
+  neden='İki switch’te de aynı VLAN’lar var; ama aralarındaki port access ise karşıya yalnızca tek bir VLAN’ın trafiği geçer. Bütün VLAN’ları tek kablodan taşıyacak bir port türü gerekir.',
+  parts=lambda m: [('switchport', 'Kalıp: bu portun switch ayarı.'), ('mode', 'Neyi: portun çalışma türünü.'), ('trunk', 'Değer: trunk; birden çok VLAN’ı etiketleyerek taşır.')],
+  oku='Bu port, bütün VLAN’ları etiketleyerek taşıyan trunk olsun.',
+  kontrol='<code>show interfaces trunk</code> yaz; port listede <code>trunking</code> durumunda görünmeli.',
+  sira=('Bilgisayar takılı <code>fa0/3</code> portuna bu komutu yazar mısın? Neden?', 'Yazmazsın. Bilgisayar etiketli çerçeveyi anlamaz; uç cihaz portu access olmalıdır. Trunk yalnızca switch–switch ve switch–router hatlarında kullanılır.')),
+ 'showtrunk': dict(
+  neden='Trunk’ı kablonun iki ucunda da yazdın. Hattın gerçekten trunk olarak çalıştığını ve hangi VLAN’ları taşıdığını görmen gerekir.',
+  parts=lambda m: [('show', 'Kalıp: göster. Hiçbir ayarı değiştirmez.'), ('interfaces trunk', 'Neyi: trunk olarak çalışan portları ve taşıdıkları VLAN’ları.')],
+  oku='Trunk portlarını ve üzerlerinden geçen VLAN’ları göster.',
+  kontrol='Bu komutun kendisi bir kontrol komutudur. Portun satırında <code>Status: trunking</code> ve altında izin verilen VLAN’lar yazmalı.',
+  sira=('Komut hiçbir satır göstermiyor. Bu ne anlama gelir?', 'Switch’te çalışan trunk yok demektir: port kapalı, kablo takılı değil ya da karşı uç access kalmış.')),
+ 'ifsub': dict(
+  neden='Router’ın switch’e giden tek kablosu var ama birden çok VLAN’ın ağ geçidi olması gerekiyor. Her VLAN’a ayrı bir fiziksel port ayırmak yerine, tek portun üzerinde VLAN başına bir sanal kapı açılır.',
+  parts=lambda m: [('interface', 'Kalıp: arayüz seçiyorum.'), (m.group(1), 'Fiziksel port: switch’e giden kablo.'), ('.' + m.group(2), 'Nokta + numara: o portun üzerindeki alt arayüz. Numara serbesttir; karışmaması için VLAN numarasıyla aynı seçilir.')],
+  oku='$1 portunun üzerinde .$2 numaralı alt arayüzü oluştur ve seç.',
+  kontrol='Satır başı <code>(config-subif)#</code> olur. Sonradan <code>show ip interface brief</code> çıktısında <code>$1.$2</code> ayrı bir satır olarak görünür.',
+  sira=('VLAN 30 için alt arayüzü seçen komutu yaz.', '<code>interface g0/0.30</code>')),
+ 'subenc': dict(
+  neden='Alt arayüzü açtın ama router hangi VLAN’ın çerçevelerini ona vereceğini henüz bilmiyor. Trunk’tan gelen her çerçevenin üstünde VLAN numarası yazar; alt arayüze “senin numaran şu” demen gerekir.',
+  parts=lambda m: [('encapsulation', 'Komut: çerçevelerin nasıl etiketlendiğini belirt.'), ('dot1q', 'Yöntem: 802.1Q, VLAN etiketleme standardı.'), (m.group(1), 'Değer: bu alt arayüzün ait olduğu VLAN numarası.')],
+  oku='$1 numaralı VLAN etiketini taşıyan çerçeveler bu alt arayüze aittir.',
+  kontrol='<code>show running-config</code> içinde alt arayüzün altında <code>encapsulation dot1Q $1</code> satırını görürsün.',
+  sira=('VLAN 30 (192.168.30.0/24) için alt arayüzün üç komutunu sırayla yaz. Hangisi önce gelmek zorunda?', '<code>interface g0/0.30</code>, <code>encapsulation dot1q 30</code>, <code>ip address 192.168.30.1 255.255.255.0</code>. <code>encapsulation</code> satırı <code>ip address</code>’ten önce yazılmalıdır.')),
+})
