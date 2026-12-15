@@ -184,3 +184,56 @@ CARDS.update({
   kontrol='<code>show running-config</code> içinde alt arayüzün altında <code>encapsulation dot1Q $1</code> satırını görürsün.',
   sira=('VLAN 30 (192.168.30.0/24) için alt arayüzün üç komutunu sırayla yaz. Hangisi önce gelmek zorunda?', '<code>interface g0/0.30</code>, <code>encapsulation dot1q 30</code>, <code>ip address 192.168.30.1 255.255.255.0</code>. <code>encapsulation</code> satırı <code>ip address</code>’ten önce yazılmalıdır.')),
 })
+
+# ───────── Ders 2.5 ─────────
+CARDS.update({
+ 'linecon': dict(
+  neden='Cihazın arkasındaki konsol portuna kablo takan herkes şu anda doğrudan komut satırına düşüyor. Cihazın başına gelen kişiye de parola sorulması gerekir; bunun ayarı “konsol hattı” denen ayrı bir yerde durur.',
+  parts=lambda m: [('line', 'Kalıp: bir giriş hattının (cihaza bağlanma kapısının) ayarlarına gir.'), ('console', 'Hangi hat: cihazın üzerindeki fiziksel konsol portu.'), (m.group(1), 'Değer: hattın numarası. Tek konsol portu olduğu için her zaman 0’dır.')],
+  oku='Konsol kapısının ayarlarına gir.',
+  kontrol='Satır başı <code>(config-line)#</code> olur. Bu yeni bir moddur: buradaki <code>password</code> ve <code>login</code> yalnızca bu kapıyı etkiler.',
+  sira=('Satır başın <code>SW1(config-line)#</code>. Burada <code>hostname SW2</code> yazarsan sence ne olur? Neden karıştırmamak gerekir?', 'IOS genel bir komutu tanır, çalıştırır ve seni <code>(config)#</code> moduna geri atar. Hata vermediği için fark etmezsin; sonraki <code>password</code> satırın artık hatta değil, yanlış yerde yazılmış olur. Başka bir işe geçmeden önce <code>exit</code> ile çık.')),
+ 'linepw': dict(
+  neden='Hattın içine girdin ama henüz parolası yok. Kapıya hangi parolanın sorulacağını söylemen gerekir.',
+  parts=lambda m: [('password', 'Komut: içinde bulunduğum hattın giriş parolasını belirle.'), (m.group(1), 'Değer: parolanın kendisi. Bunu sen seçersin.')],
+  oku='Bu kapının parolası $1 olsun.',
+  kontrol='<code>show running-config</code> çıktısının sonundaki <code>line con 0</code> ya da <code>line vty</code> başlığının altında <code>password …</code> satırını görürsün.',
+  sira=('<code>password</code> komutunu <code>(config)#</code> modunda yazarsan ne olur? <code>enable secret</code> ile farkı ne?', '<code>% Invalid input</code> alırsın: <code>password</code> hat modunun komutudur. <code>enable secret</code> yetkili moda geçişi korur ve genel modda yazılır; <code>password</code> ise tek bir giriş kapısını korur ve o kapının içinde yazılır.')),
+ 'login': dict(
+  neden='Parolayı belirledin ama cihaz onu sormuyor. Parolayı tanımlamak ile “girişte sor” demek iki ayrı ayardır.',
+  parts=lambda m: [('login', 'Tek kelimelik komut: bu hattan bağlanana parola sor. Arkasına değer yazılmaz.')],
+  oku='Bu kapıdan girene parola sor.',
+  kontrol='Konsolda <code>end</code>, ardından <code>exit</code> yazıp Enter’a bas: artık <code>Password:</code> sorulmalı. Uzaktan erişim hattı için bir bilgisayardan <code>telnet</code> ile dene.',
+  sira=('Bir hatta <code>password</code> yazıp <code>login</code>’i unutursan ne olur? Tersini yaparsan (konsolda yalnızca <code>login</code>)?', 'İlkinde parola hiç sorulmaz; kapı açık kalır. İkincisinde cihaz soracak parola bulamaz: konsolda <code>% Login disabled on line 0, until \'password\' is set</code> uyarısı verir. İkisi her zaman birlikte yazılır.')),
+ 'logsync': dict(
+  neden='Sen komut yazarken cihaz araya durum mesajları basar (bir port açıldı, bir kablo takıldı). Mesaj, yazdığın satırı ortadan böler ve nerede kaldığını göremezsin.',
+  parts=lambda m: [('logging', 'Konu: cihazın ekrana bastığı durum mesajları.'), ('synchronous', 'Nasıl: benim yazdığımla eşzamanlı; mesajı bas, sonra yarım kalan satırımı yeniden göster.')],
+  oku='Durum mesajları yazdığım satırı bölmesin.',
+  kontrol='Bir kabloyu çıkarıp tak ya da bir portu açıp kapat; mesaj geldikten sonra yarım yazdığın komutun aynen yeniden yazıldığını görürsün.',
+  sira=('Bu komut bir güvenlik ayarı mıdır? Yazmazsan ne kaybedersin?', 'Değildir; yalnızca rahatlık ayarıdır. Yazmazsan hiçbir şey bozulmaz, sadece araya giren mesajlar yüzünden yazdığını takip etmek zorlaşır. Böyle bir durumda Enter’a basmak ya da <b>Ctrl+R</b> satırı yeniden gösterir.')),
+ 'linevty': dict(
+  neden='Switch’in artık bir yönetim adresi var; ağdaki herhangi bir bilgisayar ona Telnet ile bağlanmayı deneyebilir. Bu bağlantılar konsoldan değil, “sanal hatlardan” gelir ve onların parolası ayrıdır.',
+  parts=lambda m: [('line', 'Kalıp: bir giriş hattının ayarlarına gir.'), ('vty', 'Hangi hat: Virtual TeleType; ağ üzerinden (Telnet/SSH) gelen bağlantıların sanal kapıları.'),
+                   (m.group(1) + ' ' + m.group(2), 'Değer: ilk ve son hat numarası. %s numaradan %s numaraya kadar %d hattın hepsi; aynı anda o kadar kişi bağlanabilir.' % (m.group(1), m.group(2), int(m.group(2)) - int(m.group(1)) + 1))],
+  oku='$1 ile $2 arasındaki bütün uzaktan erişim kapılarının ayarlarına gir.',
+  kontrol='Satır başı yine <code>(config-line)#</code> olur. Ayarı bitirince bir bilgisayarın Command Prompt’undan <code>telnet 192.168.1.2</code> yaz: <code>Password:</code> sorulmalı.',
+  sira=('Yalnızca ilk beş sanal hattı seçen komutu yaz. Switch’te bunu yaparsan hangi hatlar parolasız kalır?', '<code>line vty 0 4</code>. Switch’te 16 hat (0–15) vardır; 5–15 arası hatlar parolasız kalır.')),
+ 'desc': dict(
+  neden='Yirmi dört portlu bir switch’te hangi portun nereye gittiğini aylar sonra hatırlamazsın; kabloyu elle takip etmek zorunda kalırsın.',
+  parts=lambda m: [('description', 'Komut: içinde bulunduğum arayüze bir not yapıştır.'), (m.group(1), 'Değer: notun kendisi. Serbest metindir; boşluk içerebilir.')],
+  oku='Bu portun notu “$1” olsun.',
+  kontrol='<code>show interfaces fa0/2</code> çıktısının ikinci satırında <code>Description: $1</code> yazar.',
+  sira=('Bu komut portun çalışmasını değiştirir mi? <code>hostname</code> boşluk kabul etmezken bu komut neden eder?', 'Değiştirmez; yalnızca insanlar için bir nottur. <code>description</code>’dan sonra yazılan her şey tek bir not sayılır; <code>hostname</code> ise tek kelimelik bir ad bekler.')),
+ 'erase': dict(
+  neden='Laboratuvara temiz bir cihazla başlamak ya da başkasının bıraktığı ayarlardan kurtulmak istiyorsun. Ayarları tek tek <code>no …</code> ile geri almak hem uzun hem güvenilmezdir.',
+  parts=lambda m: [('erase', 'Komut: sil.'), ('startup-config', 'Neyi: kalıcı bellekteki kayıtlı ayar dosyasını.')],
+  oku='Kayıtlı ayar dosyasını sil.',
+  kontrol='<code>show startup-config</code> yaz: <code>startup-config is not present</code> demeli. Cihaz şu an hâlâ eski ayarlarla çalışır; değişiklik yeniden başlatınca görülür.',
+  sira=('Bu komuttan sonra <code>show running-config</code> ne gösterir? Cihaz hemen sıfırlanmış olur mu?', 'Eski ayarların hepsini göstermeye devam eder: çalışan ayarlar RAM’dedir ve silinmedi. Sıfırlama, <code>reload</code> ile cihaz yeniden açılıp okuyacak kayıt bulamayınca gerçekleşir.')),
+ 'reload': dict(
+  neden='Kayıtlı ayarları sildin ama cihaz hâlâ RAM’deki eski ayarlarla çalışıyor. Onlardan kurtulmanın yolu cihazı yeniden başlatmaktır.',
+  parts=lambda m: [('reload', 'Tek kelimelik komut: cihazı yeniden başlat. Arkasına değer yazılmaz.')],
+  oku='Cihazı kapat ve yeniden aç.',
+  kontrol='Cihaz açılınca satır başına bak: fabrika ayarına döndüyse adı yeniden <code>Switch&gt;</code> ya da <code>Router&gt;</code> olur.',
+  sira=('Sıfırlama yaparken <code>System configuration has been modified. Save? [yes/no]:</code> sorusuna <code>yes</code> dersen ne olur?', 'Çalışan (eski) ayarlar yeniden kaydedilir ve az önce sildiğin dosya geri gelir; cihaz eski haliyle açılır. Sıfırlarken cevap <code>no</code> olmalıdır.')),
+})

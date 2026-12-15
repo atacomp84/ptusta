@@ -201,11 +201,60 @@ def ordered(grp):
             ids.remove(ea); ids.insert(ids.index(eb), ea)
     return ids
 
+MODES = [
+ ('Router&gt;', 'Kullanıcı modu', 'Cihaz açılınca buradasın', '<code>enable</code>, <code>ping</code>, birkaç <code>show</code>'),
+ ('Router#', 'Yetkili mod', '<code>enable</code>', '<code>show …</code>, <code>copy …</code>, <code>reload</code>, <code>configure terminal</code>'),
+ ('Router(config)#', 'Genel yapılandırma: cihazın tamamını ilgilendiren ayarlar', '<code>configure terminal</code>', '<code>hostname</code>, <code>enable secret</code>, <code>ip route</code>, <code>vlan</code>, <code>banner motd</code>'),
+ ('Router(config-if)#', 'Arayüz: tek bir portun ayarları', '<code>interface g0/0</code>', '<code>ip address</code>, <code>no shutdown</code>, <code>description</code>, <code>switchport …</code>'),
+ ('Switch(config-if-range)#', 'Port aralığı: birkaç portun ortak ayarı', '<code>interface range fa0/1 - 10</code>', 'Arayüz modundaki komutların aynısı'),
+ ('Router(config-subif)#', 'Alt arayüz: bir portun üzerindeki sanal kapı', '<code>interface g0/0.10</code>', '<code>encapsulation dot1q</code>, <code>ip address</code>'),
+ ('Router(config-line)#', 'Hat: konsol ya da uzaktan erişim kapısı', '<code>line console 0</code>, <code>line vty 0 15</code>', '<code>password</code>, <code>login</code>, <code>transport input</code>'),
+ ('Switch(config-vlan)#', 'VLAN: tek bir VLAN’ın ayarları', '<code>vlan 10</code>', '<code>name</code>'),
+ ('Router(config-router)#', 'Yönlendirme protokolü', '<code>router rip</code>, <code>router ospf 1</code>, <code>router eigrp 100</code>', '<code>network</code>, <code>router-id</code>, <code>passive-interface</code>'),
+ ('Router(dhcp-config)#', 'DHCP havuzu', '<code>ip dhcp pool AD</code>', '<code>network</code>, <code>default-router</code>, <code>dns-server</code>'),
+ ('Router(config-ext-nacl)#', 'Adlı erişim listesi', '<code>ip access-list extended AD</code>', '<code>permit …</code>, <code>deny …</code>'),
+]
+ERRS = [
+ ('% Invalid input detected at \'^\' marker.', 'Komut bu odada yok ya da yanlış yazılmış. <code>^</code> işareti, cihazın anlamadığı yerin başını gösterir.', 'Önce satır başına bak: doğru odada mısın? Sonra <code>^</code> işaretinin altındaki kelimenin yazımını kontrol et.'),
+ ('% Incomplete command.', 'Komut doğru başlamış ama eksik: cihaz bir değer daha bekliyor.', 'Komutu yeniden yazıp sonuna boşluk ve <code>?</code> koy; cihaz neyin eksik olduğunu söyler.'),
+ ('% Ambiguous command: "s"', 'Yazdığın kısaltma birden çok komuta uyuyor.', 'Birkaç harf daha yaz ya da Tab’a bas. İlk günlerde komutları tam yaz.'),
+ ('Translating "hostnmae"...domain server (255.255.255.255)', 'Yanlış yazdığın kelimeyi cihaz bir bilgisayar adı sanıp ağda arıyor; saniyelerce bekler.', 'Bekle ya da Ctrl+Shift+6’ya bas. Kalıcı çözüm: <code>no ip domain-lookup</code>.'),
+]
+CALM = [
+ ('Would you like to enter the initial configuration dialog? [yes/no]:', 'Yeni bir router ilk açılışta sorar. <code>no</code> yazıp Enter’a bas; ayarları kendin yapacaksın.'),
+ ('%LINK-5-CHANGED: Interface …, changed state to up', 'Hata değil, bilgi mesajı: bir port açıldı ya da kapandı. Yazdığın satırın arasına girebilir; Enter’a bas, kaldığın yerden devam et.'),
+ ('%SYS-5-CONFIG_I: Configured from console by console', '<code>end</code> yazınca çıkar; “ayarlar konsoldan değiştirildi” demektir.'),
+ ('Password:', 'Parolayı yazarken ekranda hiçbir şey görünmez, yıldız bile çıkmaz. Yaz ve Enter’a bas.'),
+ ('Request timed out.  (yalnızca ilk satırda)', 'İlk ping paketi çoğu zaman kaybolur: cihazlar önce birbirinin MAC adresini öğrenir (ARP). Ping’i bir kez daha at.'),
+ ('--More--', 'Çıktı ekrana sığmadı. Space bir sayfa, Enter bir satır ilerletir; <code>q</code> çıkar.'),
+ ('Kablonun ucunda turuncu ışık', 'Switch portu ilk 30 saniye turuncu yanar: döngü var mı diye bekliyor (STP). Kendiliğinden yeşile döner.'),
+]
+
+def modemap_html(pdf=False):
+    """Mod haritası, üç hata mesajı ve 'panik yapma' listesi (uygulama ve PDF için ortak içerik)."""
+    w = lambda s: s
+    o = ['<h3>Önce harita: hangi satır başı, hangi oda?</h3>',
+         '<p>Cihazı bir bina gibi düşün: her mod ayrı bir <b>odadır</b> ve her odanın kendi komutları vardır. Hangi odada olduğunu satır başı söyler. Bir komut “çalışmıyorsa” çoğu zaman komut yanlış değildir; yanlış odada yazılmıştır. '
+         'Odalar arasında iki komutla geri dönersin: <code>exit</code> bir önceki odaya, <code>end</code> doğrudan yetkili moda (<code>#</code>) götürür.</p>',
+         '<div class="tw"><table><tr><th style="width:23%">Satır başı</th><th style="width:25%">Oda (mod)</th><th style="width:24%">Bu odaya nasıl girilir?</th><th>Burada ne yazılır?</th></tr>']
+    for p, n, g, c in MODES:
+        o.append('<tr><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></tr>' % (p, n, g, c))
+    o.append('</table></div><h3>Cihaz itiraz ederse: dört mesaj</h3><div class="tw"><table><tr><th style="width:34%">Ekrandaki mesaj</th><th style="width:33%">Ne demek?</th><th>Ne yapmalı?</th></tr>')
+    for msg, ne, yap in ERRS:
+        o.append('<tr><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (esc(msg), ne, yap))
+    o.append('</table></div><h3>Panik yapma: bunları görmen normal</h3><div class="tw"><table><tr><th style="width:40%">Ekranda görürsün</th><th>Neden normal, ne yapmalı?</th></tr>')
+    for msg, ne in CALM:
+        o.append('<tr><td>%s</td><td>%s</td></tr>' % (('<code>%s</code>' % esc(msg)) if not msg.startswith('Kablonun') else esc(msg), ne))
+    o.append('</table></div>')
+    return ''.join(o)
+
 def glossary_page(first):
     """Komut Kütüphanesi sayfasının sonuna eklenen örnekli sözlük (gruplara göre)."""
     o = ['<div class="kxl"><h2 class="sec">Komut sözlüğü: her komut, örneğiyle</h2>'
          '<p>Yukarıdaki tablolar hızlı bakış içindir. Aşağıda kitapta geçen her komutun <b>ne yaptığı</b>, kitaptaki bir örneği, yazınca <b>ekranda ne göreceğin</b> ve en sık yapılan hata yer alır. '
          'Derslerde her komut bloğunun altındaki “Satır satır” kutuları da bu sözlükten gelir; orada açıklamalar o dersteki adreslere göre yazılmıştır.</p>']
+    o.append(modemap_html())
+    o.append('<h3>Komutlar, başlık başlık</h3>')
     for gi, grp in enumerate(GROUPS, 1):
         rows = []
         for e in ordered(grp):
@@ -266,6 +315,7 @@ details.kxm>summary{cursor:pointer;padding:8px 0 9px;font-weight:600;font-size:1
 details.kxm.solo>summary{color:var(--lv)}
 details.kxc>summary small{margin-left:auto;font-weight:400;font-size:12.5px;color:var(--muted)}
 .kxs{margin:26px 0}.kxs h3{margin-top:0}
+.kxl .tw table{table-layout:fixed}.kxl .tw td code{white-space:pre-wrap;word-break:break-word}
 .kx.kxk{border:0;background:none;padding:0;margin:-4px 0 26px}
 .kk{border:1px solid var(--line);border-top:3px solid var(--lv);border-radius:12px;background:var(--panel);padding:13px 16px 6px;margin:0 0 14px}
 .kk p{margin:0 0 9px;line-height:1.58}
