@@ -333,6 +333,7 @@ details.kkq>div{padding:0 12px 10px;line-height:1.55}details.kkq[open]>summary{b
 .kx .kxn{margin:4px 0 8px;font-size:.95em;line-height:1.55}
 .cli.pv{opacity:.92}.cli.pv .bar span{color:#e0c27a}
 .cli.pc{background:#0f1c33;border-color:#0f1c33}.cli.pc .bar{background:#1c3557}.cli.pc .bar span{color:#b6cdea}.cli.pc .bar i{background:#34507a}
+.ksub{font-weight:700;font-size:14px;color:var(--muted);margin:20px 0 -8px}
 .kst{font-weight:700;margin:26px 0 -6px}.kst span{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--lv);color:#fff;font-size:13.5px;margin-right:8px}
 @media (max-width:640px){.kr{grid-template-columns:minmax(0,1fr);gap:2px}.kx{padding:10px 11px 2px}.kkh .kks{margin-left:0;width:100%}.kk{padding:12px 12px 4px}}
 @media print{details.kxm>summary{display:none}}
