@@ -1,6 +1,7 @@
 -- ============================================================
 --  PT Usta — veritabanı kurulumu (Supabase / PostgreSQL)
 --  Adım 1: Bu dosyanın tamamını Supabase → SQL Editor'e yapıştırıp "Run" de.
+--  (Tekrar çalıştırılabilir: veriyi silmez; fonksiyonlar ve politikalar yenilenir.)
 --  Roller: student (öğrenci) · teacher (öğretmen) · admin (süper admin) · pending (onay bekleyen öğretmen)
 -- ============================================================
 
@@ -68,10 +69,10 @@ language sql stable security definer set search_path = public as $$
   select public.my_role() = 'admin';
 $$;
 
--- Bu öğretmen, verilen öğrencinin sınıfının öğretmeni mi?
+-- Bu öğretmen, verilen öğrencinin sınıfının öğretmeni mi? (rolü öğretmenlikten alınan artık göremez)
 create or replace function public.teaches(student uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (
+  select public.my_role() in ('teacher','admin') and exists (
     select 1 from public.profiles p join public.classes c on c.id = p.class_id
     where p.id = student and c.teacher_id = auth.uid()
   );
@@ -88,7 +89,9 @@ declare
   v_role     text := 'student';
 begin
   if coalesce(new.raw_user_meta_data->>'want_teacher','') in ('true','1') then
-    v_role := 'teacher';                           -- öğretmen kaydı doğrudan öğretmen
+    v_role := 'pending';                           -- öğretmen kaydı onay bekler; süper admin set_role ile onaylar
+                                                   -- (metadata herkesçe yazılabilir: doğrudan 'teacher' verilirse
+                                                   --  her öğrenci konsoldan öğretmen hesabı açabilir)
   elsif v_code <> '' then
     select id into v_class from public.classes where join_code = v_code;
   end if;
@@ -130,6 +133,7 @@ begin
 end $$;
 
 -- Süper admin: öğretmen/öğrenci rolü değiştir (admin yapılamaz, admin değiştirilemez)
+--  Onay bekleyen öğretmen (pending): onay → 'teacher', ret → 'student'
 create or replace function public.set_role(p_user uuid, p_role text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -187,12 +191,19 @@ create policy "profil: öğretmen öğrencilerini görür" on public.profiles fo
 drop policy if exists "profil: admin hepsini görür" on public.profiles;
 create policy "profil: admin hepsini görür" on public.profiles for select using (public.is_admin());
 drop policy if exists "profil: adımı güncellerim" on public.profiles;
+--  Kullanıcı yalnızca adını değiştirebilir: rol, sınıf ve kullanıcı adı aynı kalmalı.
+--  Sınıf değişimi yalnızca join_class() (geçerli katılım kodu) üzerinden olur.
 create policy "profil: adımı güncellerim" on public.profiles for update using (id = auth.uid())
-  with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
+  with check (id = auth.uid()
+    and role     = (select role     from public.profiles where id = auth.uid())
+    and class_id is not distinct from (select class_id from public.profiles where id = auth.uid())
+    and username = (select username from public.profiles where id = auth.uid()));
 
 -- classes
 drop policy if exists "sınıf: öğretmen kendi sınıfları" on public.classes;
-create policy "sınıf: öğretmen kendi sınıfları" on public.classes for all using (teacher_id = auth.uid()) with check (teacher_id = auth.uid());
+create policy "sınıf: öğretmen kendi sınıfları" on public.classes for all
+  using (teacher_id = auth.uid() and public.my_role() in ('teacher','admin'))
+  with check (teacher_id = auth.uid() and public.my_role() in ('teacher','admin'));
 drop policy if exists "sınıf: öğrenci kendi sınıfını görür" on public.classes;
 create policy "sınıf: öğrenci kendi sınıfını görür" on public.classes for select using (id = (select class_id from public.profiles where id = auth.uid()));
 drop policy if exists "sınıf: admin" on public.classes;
