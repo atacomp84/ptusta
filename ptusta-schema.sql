@@ -3,6 +3,7 @@
 --  Adım 1: Bu dosyanın tamamını Supabase → SQL Editor'e yapıştırıp "Run" de.
 --  (Tekrar çalıştırılabilir: veriyi silmez; fonksiyonlar ve politikalar yenilenir.)
 --  Roller: student (öğrenci) · teacher (öğretmen) · admin (süper admin) · pending (onay bekleyen öğretmen)
+--  Onay: öğrenci kaydını sınıfın öğretmeni (ya da süper admin), öğretmen kaydını süper admin onaylar.
 -- ============================================================
 
 create extension if not exists pgcrypto;
@@ -24,9 +25,13 @@ create table if not exists public.profiles (
   full_name   text not null default '',
   role        text not null default 'student' check (role in ('student','teacher','admin','pending')),
   class_id    uuid references public.classes(id) on delete set null,
+  approved    boolean not null default false,          -- öğrenci: öğretmeni onayladı mı?
   created_at  timestamptz not null default now(),
   last_seen   timestamptz
 );
+-- Eski kurulumlar: sütun yoksa ekle; o ana kadarki üyeler onaylı sayılır, yeni üyeler onay bekler
+alter table public.profiles add column if not exists approved boolean not null default true;
+alter table public.profiles alter column approved set default false;
 alter table public.classes
   drop constraint if exists classes_teacher_fk,
   add constraint classes_teacher_fk foreign key (teacher_id) references public.profiles(id) on delete set null;
@@ -53,6 +58,27 @@ create table if not exists public.notes (
   lv      text,
   at      bigint not null,
   deleted boolean not null default false,
+  primary key (user_id, route)
+);
+
+-- ---------- Etkinlik: kullanıcının gün gün kitapta geçirdiği süre (yalnız track() yazar) ----------
+create table if not exists public.activity (
+  user_id   uuid not null references public.profiles(id) on delete cascade,
+  day       date not null,                         -- Türkiye saatine göre gün
+  secs      int  not null default 0,               -- o gün sayfa açık ve kullanılırken geçen süre
+  first_at  timestamptz not null default now(),
+  last_at   timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+-- ---------- Ziyaretler: hangi dersi/föyü/sınavı ne kadar açtı (yalnız track() yazar) ----------
+create table if not exists public.views (
+  user_id   uuid not null references public.profiles(id) on delete cascade,
+  route     text not null,                         -- "ders-2-3", "foy-14", "sinav-3" ...
+  secs      int  not null default 0,
+  opens     int  not null default 0,
+  first_at  timestamptz not null default now(),
+  last_at   timestamptz not null default now(),
   primary key (user_id, route)
 );
 
@@ -88,6 +114,9 @@ declare
   v_class    uuid;
   v_role     text := 'student';
 begin
+  if lower(v_username) = 'admin' and lower(coalesce(new.email,'')) <> 'admin@ptusta.app' then
+    raise exception 'Bu kullanıcı adı ayrılmış';
+  end if;
   if coalesce(new.raw_user_meta_data->>'want_teacher','') in ('true','1') then
     v_role := 'pending';                           -- öğretmen kaydı onay bekler; süper admin set_role ile onaylar
                                                    -- (metadata herkesçe yazılabilir: doğrudan 'teacher' verilirse
@@ -95,8 +124,8 @@ begin
   elsif v_code <> '' then
     select id into v_class from public.classes where join_code = v_code;
   end if;
-  insert into public.profiles (id, username, full_name, role, class_id)
-  values (new.id, lower(v_username), v_name, v_role, v_class);
+  insert into public.profiles (id, username, full_name, role, class_id, approved)
+  values (new.id, lower(v_username), v_name, v_role, v_class, false);   -- herkes onayla başlar
   return new;
 end $$;
 
@@ -104,15 +133,33 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users for each row execute function public.handle_new_user();
 
--- Öğrenci sonradan sınıfa katılır / sınıf değiştirir
+-- Öğrenci sonradan sınıfa katılır / sınıf değiştirir; yeni sınıfın öğretmeni onaylayana kadar bekler
 create or replace function public.join_class(code text) returns text
 language plpgsql security definer set search_path = public as $$
-declare v_class uuid; v_name text;
+declare v_class uuid; v_name text; v_cur uuid;
 begin
+  if public.my_role() <> 'student' then raise exception 'Yalnızca öğrenci hesabı sınıfa katılabilir'; end if;
   select id, name into v_class, v_name from public.classes where join_code = upper(trim(code));
   if v_class is null then raise exception 'Katılım kodu bulunamadı'; end if;
-  update public.profiles set class_id = v_class where id = auth.uid();
+  select class_id into v_cur from public.profiles where id = auth.uid();
+  if v_cur is distinct from v_class then
+    update public.profiles set class_id = v_class, approved = false where id = auth.uid();
+  end if;
   return v_name;
+end $$;
+
+-- Öğretmen (kendi sınıfındaki öğrenciyi) ya da süper admin öğrenci kaydını onaylar / reddeder.
+-- Ret: öğrenci sınıftan çıkar, onaysız kalır (başka bir kodla yeniden katılabilir).
+create or replace function public.approve_student(p_user uuid, p_ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (public.is_admin() or public.teaches(p_user)) then raise exception 'Bu öğrenciyi onaylama yetkin yok'; end if;
+  if (select role from public.profiles where id = p_user) is distinct from 'student' then raise exception 'Yalnızca öğrenci kaydı onaylanır'; end if;
+  if p_ok then
+    update public.profiles set approved = true where id = p_user;
+  else
+    update public.profiles set approved = false, class_id = null where id = p_user;
+  end if;
 end $$;
 
 -- Öğretmen sınıf açar; kod otomatik üretilir
@@ -140,7 +187,7 @@ begin
   if not public.is_admin() then raise exception 'Yalnızca süper admin'; end if;
   if p_role not in ('student','teacher') then raise exception 'Bu rol verilemez'; end if;
   if (select role from public.profiles where id = p_user) = 'admin' then raise exception 'Süper adminin rolü değiştirilemez'; end if;
-  update public.profiles set role = p_role where id = p_user;
+  update public.profiles set role = p_role, approved = (p_role = 'teacher') where id = p_user;
 end $$;
 
 -- Tek süper admin: ikinci bir admin satırı oluşamaz
@@ -149,7 +196,7 @@ create unique index if not exists profiles_one_admin on public.profiles ((true))
 -- Kullanıcı adı kayıtta boş mu? (anon çağırabilir; yalnızca evet/hayır döner)
 create or replace function public.username_free(u text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select not exists (select 1 from public.profiles where username = lower(trim(u)));
+  select lower(trim(u)) <> 'admin' and not exists (select 1 from public.profiles where username = lower(trim(u)));
 $$;
 
 -- Son görülme
@@ -158,17 +205,47 @@ language sql security definer set search_path = public as $$
   update public.profiles set last_seen = now() where id = auth.uid();
 $$;
 
--- Öğretmen paneli: bir sınıfın özet tablosu
-create or replace function public.class_summary(p_class uuid)
-returns table (user_id uuid, username text, full_name text, last_seen timestamptz,
-               lessons_done int, foys_done int, practice_ok int, exams_done int, notes_n int)
+-- Etkinlik kaydı: uygulama sayfa açıkken dakikada bir ve sayfa değişince çağırır.
+--  p_secs en çok 120 sn ve son kayıttan bu yana geçen süre kadar sayılır (şişirilemez, iki sekme çift saymaz).
+create or replace function public.track(p_route text default '', p_secs int default 0, p_open boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_day   date := (now() at time zone 'Europe/Istanbul')::date;
+  v_secs  int  := least(greatest(coalesce(p_secs,0),0),120);
+  v_route text := lower(coalesce(p_route,''));
+  v_last  timestamptz;
+  v_add   int;
+begin
+  if v_uid is null then return; end if;
+  select last_at into v_last from public.activity where user_id = v_uid and day = v_day;
+  v_add := case when v_last is null then v_secs else least(v_secs, greatest(0, extract(epoch from now() - v_last)::int + 2)) end;
+  insert into public.activity (user_id, day, secs) values (v_uid, v_day, v_add)
+  on conflict (user_id, day) do update set secs = public.activity.secs + excluded.secs, last_at = now();
+  if v_route ~ '^[a-z0-9-]{1,60}$' then
+    select last_at into v_last from public.views where user_id = v_uid and route = v_route;
+    v_add := case when v_last is null then v_secs else least(v_secs, greatest(0, extract(epoch from now() - v_last)::int + 2)) end;
+    insert into public.views (user_id, route, secs, opens) values (v_uid, v_route, v_add, case when p_open then 1 else 0 end)
+    on conflict (user_id, route) do update set secs = public.views.secs + excluded.secs,
+      opens = public.views.opens + excluded.opens, last_at = now();
+  end if;
+  update public.profiles set last_seen = now() where id = v_uid;
+end $$;
+
+-- Öğretmen paneli: bir sınıfın özet tablosu (dönüş sütunları değiştiği için önce eskisi kaldırılır)
+drop function if exists public.class_summary(uuid);
+create function public.class_summary(p_class uuid)
+returns table (user_id uuid, username text, full_name text, last_seen timestamptz, approved boolean,
+               lessons_done int, foys_done int, practice_ok int, exams_done int, notes_n int, minutes_7d int)
 language sql stable security definer set search_path = public as $$
-  select p.id, p.username, p.full_name, p.last_seen,
+  select p.id, p.username, p.full_name, p.last_seen, p.approved,
     (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'done')::int,
     (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'foy')::int,
     (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'practice' and (g.value->>'ok') = 'true')::int,
     (select count(*) from public.progress g where g.user_id = p.id and g.kind = 'exam')::int,
-    (select count(*) from public.notes n where n.user_id = p.id and not n.deleted)::int
+    (select count(*) from public.notes n where n.user_id = p.id and not n.deleted)::int,
+    (select coalesce(sum(a.secs),0) / 60 from public.activity a
+      where a.user_id = p.id and a.day > (now() at time zone 'Europe/Istanbul')::date - 7)::int
   from public.profiles p
   where p.class_id = p_class
     and (public.is_admin() or exists (select 1 from public.classes c where c.id = p_class and c.teacher_id = auth.uid()))
@@ -182,6 +259,8 @@ alter table public.profiles enable row level security;
 alter table public.classes  enable row level security;
 alter table public.progress enable row level security;
 alter table public.notes    enable row level security;
+alter table public.activity enable row level security;
+alter table public.views    enable row level security;
 
 -- profiles
 drop policy if exists "profil: kendim" on public.profiles;
@@ -191,13 +270,14 @@ create policy "profil: öğretmen öğrencilerini görür" on public.profiles fo
 drop policy if exists "profil: admin hepsini görür" on public.profiles;
 create policy "profil: admin hepsini görür" on public.profiles for select using (public.is_admin());
 drop policy if exists "profil: adımı güncellerim" on public.profiles;
---  Kullanıcı yalnızca adını değiştirebilir: rol, sınıf ve kullanıcı adı aynı kalmalı.
+--  Kullanıcı yalnızca adını değiştirebilir: rol, onay, sınıf ve kullanıcı adı aynı kalmalı.
 --  Sınıf değişimi yalnızca join_class() (geçerli katılım kodu) üzerinden olur.
 create policy "profil: adımı güncellerim" on public.profiles for update using (id = auth.uid())
   with check (id = auth.uid()
     and role     = (select role     from public.profiles where id = auth.uid())
     and class_id is not distinct from (select class_id from public.profiles where id = auth.uid())
-    and username = (select username from public.profiles where id = auth.uid()));
+    and username = (select username from public.profiles where id = auth.uid())
+    and approved = (select approved from public.profiles where id = auth.uid()));
 
 -- classes
 drop policy if exists "sınıf: öğretmen kendi sınıfları" on public.classes;
@@ -222,15 +302,28 @@ drop policy if exists "kendi notlarim" on public.notes;
 create policy "kendi notlarim" on public.notes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "not: öğretmen okur" on public.notes;
 create policy "not: öğretmen okur" on public.notes for select using (public.teaches(user_id));
+drop policy if exists "not: admin okur" on public.notes;
+create policy "not: admin okur" on public.notes for select using (public.is_admin());
+
+-- activity / views: yalnız okunur (yazma track() ile)
+drop policy if exists "etkinlik: okuma" on public.activity;
+create policy "etkinlik: okuma" on public.activity for select
+  using (user_id = auth.uid() or public.teaches(user_id) or public.is_admin());
+drop policy if exists "ziyaret: okuma" on public.views;
+create policy "ziyaret: okuma" on public.views for select
+  using (user_id = auth.uid() or public.teaches(user_id) or public.is_admin());
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.classes, public.progress, public.notes to authenticated;
+grant select on public.activity, public.views to authenticated;
 grant execute on function public.username_free(text) to anon, authenticated;
 grant execute on function public.join_class(text), public.create_class(text, text), public.set_role(uuid, text),
+  public.approve_student(uuid, boolean), public.track(text, int, boolean),
   public.touch_seen(), public.class_summary(uuid), public.my_role(), public.is_admin(), public.teaches(uuid) to authenticated;
 
 -- ============================================================
---  Kurulumdan SONRA: uygulamada Öğretmen sekmesinden süper admin e-postanla kaydol, sonra şunu çalıştır
---  (yalnızca bir kez; veritabanı ikinci bir admine izin vermez):
---    update public.profiles set role = 'admin' where username = 'EPOSTANIN_BASI';
+--  Kurulumdan SONRA (yalnızca bir kez; veritabanı ikinci bir admine izin vermez):
+--   1) Uygulamada Öğretmen sekmesinden admin@ptusta.app e-postasıyla kaydol (onay bekler duruma düşer).
+--   2) Şunu çalıştır:  update public.profiles set role = 'admin', approved = true where username = 'admin';
+--   Sonra Giriş sekmesinde kullanıcı adı "admin" ve şifrenle girilir.
 -- ============================================================
