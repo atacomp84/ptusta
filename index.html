@@ -354,6 +354,50 @@ details.card>div{padding:0 16px 8px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}
 .stat div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stat b{display:block;font-size:24px}.stat small{color:var(--muted)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:8px 0 14px}
+/*sk*/
+.sk-sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px;margin:-6px 0 12px}
+.sk-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 10px;border-radius:999px;font-weight:700;font-size:13px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.sk-chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.sk-sum{font-size:16.5px;line-height:1.55;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--lv-soft);color:var(--ink2)}
+.sk-mut{color:var(--muted);font-weight:500}
+.sk-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:0 0 12px}
+.sk-k{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;overflow:hidden}
+.sk-k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.sk-k b{display:block;white-space:nowrap;font-size:clamp(20px,2.1vw,26px);font-weight:900;line-height:1.1;color:var(--c)}
+.sk-k b span{font-size:16px;color:var(--muted);font-weight:700}
+.sk-k small{color:var(--muted);font-size:13px}
+.sk-ring{display:flex;align-items:center;gap:12px}
+.sk-ring .ring{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.sk-ring .ring b{width:48px;height:48px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:15px}
+.sk-chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;align-items:end;height:150px;margin-top:8px}
+.sk-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.sk-col i{display:block;width:100%;max-width:30px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#14b8a6,#0a7eae);min-height:0}
+.sk-col .v{font:700 11px var(--mono);color:var(--ink2);margin-bottom:3px;min-height:13px}
+.sk-col .d{font-size:11px;color:var(--muted);margin-top:4px;border-top:2px solid var(--line);width:100%;text-align:center;padding-top:3px}
+.sk-lv{display:grid;gap:6px;margin-top:6px}
+.sk-l{border-radius:10px;border:1px solid var(--line);background:var(--paper)}
+.sk-l>summary{display:grid;grid-template-columns:30px minmax(0,1.3fr) minmax(70px,2fr) 54px;gap:10px;align-items:center;padding:9px 12px;cursor:pointer;list-style:none}
+.sk-l>summary::-webkit-details-marker{display:none}
+.sk-ln{width:28px;height:28px;border-radius:8px;background:var(--lv);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
+.sk-lt{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-lb{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.sk-lb i{display:block;height:100%;background:var(--lv);border-radius:5px}
+.sk-lc{font:700 13px var(--mono);text-align:right;color:var(--ink2)}
+.sk-l .lgrid{margin:0;padding:0 12px 12px}
+.sk-top{display:grid;gap:8px;margin-top:6px}
+.sk-tr{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(60px,1fr) 74px;gap:10px;align-items:center;font-size:14px}
+.sk-tr a{font-weight:700;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-tb{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.sk-tb i{display:block;height:100%;background:#d0731b;border-radius:4px}
+.sk-tv{font:700 12.5px var(--mono);text-align:right;color:var(--ink2)}
+.sk-det>summary{cursor:pointer}
+.sk-det h4{margin:16px 0 4px}
+.sk-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0}
+.ptab .bar.sk-pb i{background:var(--c)}
+.sk-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sk-go{padding:5px 12px!important;font-size:12.5px!important}
+@media (max-width:640px){.sk-kpi{grid-template-columns:1fr 1fr}.sk-ring{grid-column:1/3}.sk-l>summary{grid-template-columns:28px minmax(0,1fr) 46px}.sk-lb{grid-column:2/4;grid-row:2}.sk-chart{height:120px;gap:3px}.sk-tr{grid-template-columns:minmax(0,1fr) 64px}.sk-tb{grid-column:1/3;grid-row:2}.sk-col .v{font-size:9.5px}}
+/*-sk*/
 .lgrid span{display:block;text-align:center;padding:6px 2px;border-radius:8px;font:700 12px/1.2 var(--jb);background:var(--line);color:var(--muted)}
 .lgrid span.on{background:var(--lv);color:#fff}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
@@ -442,7 +486,7 @@ details.kkq>div{padding:0 12px 10px;line-height:1.55}details.kkq[open]>summary{b
     <nav class="navx" id="navx"></nav>
     <nav id="lvnav"></nav>
     <div style="height:40px"></div>
-  <label class="tmode"><input type="checkbox" id="tmodeCb"> Öğretmen modu (ödev ver)</label><p class="copyr">© 2026 Atakan Üçler · Tüm hakları saklıdır.<br><span id="appv">sürüm 28</span></p></aside>
+  <label class="tmode"><input type="checkbox" id="tmodeCb"> Öğretmen modu (ödev ver)</label><p class="copyr">© 2026 Atakan Üçler · Tüm hakları saklıdır.<br><span id="appv">sürüm 29</span></p></aside>
   <div class="main">
     <header class="top">
       <button class="ib menu-btn" id="menuBtn" aria-label="İçindekiler panelini aç veya kapat" aria-controls="side" aria-expanded="true" title="İçindekiler (Ctrl+B)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1158,9 +1202,9 @@ async function fillClass(c){
   if(!rows.length){ el.innerHTML=ph+'<p style="color:var(--muted)">Henüz '+(pend.length?'onaylı ':'')+'öğrenci yok. Katılım kodu: <b>'+esc(c.join_code)+'</b></p>'; bindAp(); return }
   var avg=pct(rows.reduce(function(a,r){return a+r.lessons_done},0),rows.length*NLESS);
   var h='<div class="stat"><div><b>'+rows.length+'</b><small>öğrenci</small></div><div><b>%'+avg+'</b><small>ortalama ders ilerlemesi</small></div><div><b>'+rows.filter(function(r){return r.last_seen&&Date.now()-new Date(r.last_seen)<7*864e5}).length+'</b><small>son 7 günde aktif</small></div></div>';
-  h+='<table class="ptab"><tr><th>Öğrenci</th><th>Dersler</th><th>Föyler</th><th>Alıştırma</th><th>Not</th><th>Son 7 gün</th><th>Son görülme</th></tr>';
-  rows.forEach(function(r){ h+='<tr><td><a href="#ogrenci-'+r.user_id+'">'+esc(r.full_name||r.username)+'</a><br><small style="color:var(--muted)">@'+esc(r.username)+'</small></td><td><div class="bar"><i style="width:'+pct(r.lessons_done,NLESS)+'%"></i></div><span class="num">'+r.lessons_done+'/'+NLESS+'</span></td><td class="num">'+r.foys_done+'/'+NF+'</td><td class="num">'+r.practice_ok+'</td><td class="num">'+r.notes_n+'</td><td class="num">'+(r.minutes_7d!=null?r.minutes_7d+' dk':'—')+'</td><td>'+(r.last_seen?fmtDate(r.last_seen):'—')+'</td></tr>' });
-  el.innerHTML=ph+h+'</table>'; bindAp();
+  h+='<div class="sk-tw"><table class="ptab"><tr><th>Öğrenci</th><th>Dersler</th><th>Föyler</th><th>Alıştırma</th><th>Not</th><th>Son 7 gün</th><th>Son görülme</th><th></th></tr>';
+  rows.forEach(function(r){ var st=skState(r.last_seen), lp=pct(r.lessons_done,NLESS); h+='<tr><td><span class="sk-dot" style="--c:'+st.c+'" title="'+esc(st.t)+'"></span><a href="#ogrenci-'+r.user_id+'">'+esc(r.full_name||r.username)+'</a><br><small style="color:var(--muted)">@'+esc(r.username)+'</small></td><td><div class="bar sk-pb" style="--c:'+skPctColor(lp)+'"><i style="width:'+lp+'%"></i></div><span class="num">'+r.lessons_done+'/'+NLESS+'</span></td><td class="num">'+r.foys_done+'/'+NF+'</td><td class="num">'+r.practice_ok+'</td><td class="num">'+r.notes_n+'</td><td class="num">'+(r.minutes_7d!=null?r.minutes_7d+' dk':'—')+'</td><td style="color:'+st.c+';font-weight:600">'+(r.last_seen?fmtDate(r.last_seen):'Hiç girmedi')+'</td><td><a class="pill-btn sk-go" href="#ogrenci-'+r.user_id+'">Karne →</a></td></tr>' });
+  el.innerHTML=ph+h+'</table></div><p class="sk-mut" style="font-size:12.5px;margin:8px 0 0"><span class="sk-dot" style="--c:#16a34a"></span>bugün <span class="sk-dot" style="--c:#d97706;margin-left:10px"></span>bu hafta <span class="sk-dot" style="--c:#dc2626;margin-left:10px"></span>7+ gündür yok <span class="sk-dot" style="--c:#94a3b8;margin-left:10px"></span>hiç girmedi · Öğrencinin karnesini açmak için adına ya da <b>Karne</b> düğmesine dokun.</p>'; bindAp();
 }
 async function classPage(id){
   lvColor(null); crumb([['Ana sayfa','#ana-sayfa'],[ACC.profile&&ACC.profile.role==='admin'?'Yönetim':'Sınıflarım',ACC.profile&&ACC.profile.role==='admin'?'#yonetim':'#sinifim'],['Sınıf']]);
@@ -1172,6 +1216,8 @@ async function classPage(id){
   view.innerHTML='<header class="lhead"><h1>'+esc(c.data.name)+'</h1></header><p style="color:var(--muted);margin-top:-6px">Öğretmen: '+esc(t?(t.full_name||t.username):'—')+' · katılım kodu: <span class="code">'+esc(c.data.join_code)+'</span></p><div class="cls" data-id="'+c.data.id+'"><div class="cbody"><p style="color:var(--muted)">Yükleniyor…</p></div></div>';
   await fillClass(c.data);
 }
+function skState(ls){ if(!ls) return {c:'#94a3b8',t:'Hiç giriş yapmadı',k:'none'}; var d=(Date.now()-new Date(ls))/864e5; if(d<1) return {c:'#16a34a',t:'Bugün aktif',k:'today'}; if(d<7) return {c:'#d97706',t:'Bu hafta aktif',k:'week'}; return {c:'#dc2626',t:Math.floor(d)+' gündür girmedi',k:'away'} }
+function skPctColor(p){return p>=60?'#16a34a':p>=25?'#d97706':'#dc2626'}
 async function studentPage(id){
   var adm=ACC.profile&&ACC.profile.role==='admin';
   lvColor(null); crumb([['Ana sayfa','#ana-sayfa'],adm?['Yönetim','#yonetim']:['Sınıflarım','#sinifim'],['Öğrenci']]);
@@ -1181,22 +1227,59 @@ async function studentPage(id){
   var g=await ACC.sb.from('progress').select('key,kind,value,updated_at').eq('user_id',id);
   var rows=g.data||[]; var done={},foy={},pr=0,ans=0,last=null;
   rows.forEach(function(r){ if(r.kind==='done') done[r.key.slice(5)]=1; else if(r.kind==='foy') foy[r.key.slice(4)]=1; else if(r.kind==='practice') pr++; else if(r.kind==='answer') ans++; if(!last||r.updated_at>last) last=r.updated_at });
-  var REAL=LESS.filter(function(x){return x.num!=='7.0'});
-  var d30=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+  var REAL=LESS.filter(function(x){return x.num!=='7.0'}), NF=Object.keys(FOY).length;
+  var d30=new Date(Date.now()-30*864e5).toISOString().slice(0,10), d7=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
   var A=await ACC.sb.from('activity').select('day,secs,first_at,last_at').eq('user_id',id).gte('day',d30).order('day',{ascending:false});
   var V=await ACC.sb.from('views').select('route,secs,opens,first_at,last_at').eq('user_id',id).order('last_at',{ascending:false});
   var act=A.error?null:(A.data||[]), vis=V.error?null:(V.data||[]);
-  var d7=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
-  var h='<header class="lhead"><h1>'+esc(p.data.full_name||p.data.username)+'</h1></header><p style="color:var(--muted);margin-top:-6px">@'+esc(p.data.username)+' · son görülme: '+(p.data.last_seen?fmtDate(p.data.last_seen):'—')+' · son kayıt: '+(last?fmtDate(last):'—')+'</p>';
+  var cls=null; if(p.data.class_id){ var cq=await ACC.sb.from('classes').select('name').eq('id',p.data.class_id).maybeSingle(); cls=cq.data }
+  var nd=Object.keys(done).filter(function(k){return BYNUM[k]&&k!=='7.0'}).length, nf=Object.keys(foy).length, tot=pct(nd,REAL.length);
+  var w7=act?act.filter(function(a){return a.day>d7}).reduce(function(t,a){return t+a.secs},0):null;
+  var st=skState(p.data.last_seen), name=p.data.full_name||p.data.username, first=name.split(' ')[0];
+  var lastView=vis&&vis.length?vis[0]:null, lastTitle=lastView?(routeTitle(lastView.route)||lastView.route):null;
+  /* başlık */
+  var h='<header class="lhead"><h1>'+esc(name)+'</h1></header>';
+  h+='<div class="sk-sub"><span class="sk-chip" style="--c:'+st.c+'"><i></i>'+esc(st.t)+'</span><span>@'+esc(p.data.username)+'</span>'+(cls?'<span>'+esc(cls.name)+'</span>':'')+'<span>son görülme: '+(p.data.last_seen?fmtDate(p.data.last_seen):'—')+'</span></div>';
   if(p.data.role==='student'&&p.data.approved===false) h+='<div class="cls"><h3>Kayıt onay bekliyor</h3><p>Onaylanana kadar bu öğrencinin çalışmaları takip edilmez.</p><div class="pbtns"><button class="pri" type="button" data-sap="1">Onayla</button><button type="button" data-sap="0">Reddet</button></div></div>';
-  else if(p.data.role==='student'&&p.data.class_id) h+='<p style="margin:0 0 10px"><button class="pill-btn ghost" type="button" data-sap="0" style="padding:6px 14px;font-size:13px">Sınıftan çıkar</button></p>';
-  h+='<div class="stat"><div><b>'+Object.keys(done).length+'/'+REAL.length+'</b><small>ders tamamlandı</small></div><div><b>'+Object.keys(foy).length+'/'+Object.keys(FOY).length+'</b><small>föy tamamlandı</small></div><div><b>'+pr+'</b><small>doğru alıştırma</small></div><div><b>'+ans+'</b><small>yazılı föy cevabı</small></div>'+(act?'<div><b>'+fmtDur(act.filter(function(a){return a.day>d7}).reduce(function(t,a){return t+a.secs},0))+'</b><small>son 7 günde kitapta</small></div>':'')+'</div>';
-  if(act){ h+='<h3 style="margin:16px 0 6px">Aktif olduğu zamanlar <small style="color:var(--muted);font-weight:500">son 30 gün</small></h3>'+(act.length?'<table class="ptab"><tr><th>Gün</th><th>İlk – son giriş</th><th>Kitapta geçen süre</th></tr>'+act.map(function(a){return '<tr><td>'+esc(fmtDay(a.day))+'</td><td>'+fmtTime(a.first_at)+' – '+fmtTime(a.last_at)+'</td><td class="num">'+fmtDur(a.secs)+'</td></tr>'}).join('')+'</table>':'<p style="color:var(--muted)">Son 30 günde kayıtlı etkinlik yok.</p>') }
-  if(vis){ h+='<h3 style="margin:16px 0 6px">Açtığı dersler ve sayfalar <small style="color:var(--muted);font-weight:500">en son açılan üstte</small></h3>'+(vis.length?'<table class="ptab"><tr><th>Sayfa</th><th>Açılış</th><th>Süre</th><th>Son açılış</th></tr>'+vis.map(function(v){var t=routeTitle(v.route); return '<tr><td>'+(t?'<a href="#'+esc(v.route)+'">'+esc(t)+'</a>':esc(v.route))+'</td><td class="num">'+v.opens+'</td><td class="num">'+fmtDur(v.secs)+'</td><td>'+fmtDate(v.last_at)+'</td></tr>'}).join('')+'</table>':'<p style="color:var(--muted)">Henüz açtığı bir ders yok.</p>') }
-  D.levels.forEach(function(L){ var ls=L.lessons.filter(function(x){return x.num!=='7.0'}); var dn=ls.filter(function(x){return done[x.num]}).length;
-    h+='<h3 style="margin:14px 0 4px">Seviye '+L.n+' · '+esc(L.name)+' <small style="color:var(--muted);font-weight:500">'+dn+'/'+ls.length+'</small></h3><div class="lgrid" style="--lv:'+L.color+'">'+ls.map(function(x){return '<span class="'+(done[x.num]?'on':'')+'" title="'+esc(x.title)+(x.foy?(foy[x.foy]?' · föy ✓':' · föy –'):'')+'">'+x.num+(x.foy&&foy[x.foy]?'<br>F'+x.foy:'')+'</span>'}).join('')+'</div>' });
+  /* tek cümlelik özet */
+  var sum=esc(first)+' '+REAL.length+' dersin <b>'+nd+'</b> tanesini bitirdi (%'+tot+').';
+  if(w7!=null) sum+=' Son 7 günde kitapta <b>'+(w7?fmtDur(w7):'hiç')+'</b> '+(w7?'çalıştı.':'çalışmadı.');
+  if(lastTitle) sum+=' En son <b>'+esc(lastTitle)+'</b> sayfasını açtı ('+fmtDate(lastView.last_at)+').';
+  h+='<p class="sk-sum">'+sum+'</p>';
+  /* renkli kartlar */
+  var pc=skPctColor(tot);
+  h+='<div class="sk-kpi">'
+    +'<div class="sk-k sk-ring" style="--c:'+pc+';--p:'+tot+'"><div class="ring"><b>%'+tot+'</b></div><small>genel ilerleme</small></div>'
+    +'<div class="sk-k" style="--c:#0a7eae"><b>'+nd+'<span>/'+REAL.length+'</span></b><small>ders tamamlandı</small></div>'
+    +'<div class="sk-k" style="--c:#6d4fc2"><b>'+nf+'<span>/'+NF+'</span></b><small>föy tamamlandı</small></div>'
+    +'<div class="sk-k" style="--c:#2f8f5b"><b>'+pr+'</b><small>doğru alıştırma</small></div>'
+    +'<div class="sk-k" style="--c:#d0731b"><b>'+(w7!=null?(w7?fmtDur(w7):'0 dk'):'—')+'</b><small>son 7 günde çalışma</small></div>'
+    +'</div>';
+  /* son 14 gün */
+  if(act){
+    var byDay={}; act.forEach(function(a){byDay[a.day]=a}); var days=[], mx=1;
+    for(var i=13;i>=0;i--){ var dd=new Date(Date.now()-i*864e5), key=dd.toISOString().slice(0,10), a=byDay[key]; var m=a?Math.round(a.secs/60):0; if(m>mx) mx=m; days.push({k:key,d:dd,m:m,a:a}) }
+    var activeDays=days.filter(function(x){return x.m>0}).length;
+    h+='<div class="cls"><h3>Son 14 gün <small class="sk-mut">'+activeDays+' gün çalıştı</small></h3><div class="sk-chart">'+days.map(function(x){ var hp=x.m?Math.max(8,Math.round(100*x.m/mx)):0; var lab=x.d.toLocaleDateString('tr-TR',{weekday:'short'}).slice(0,2);
+      return '<div class="sk-col" title="'+esc(fmtDay(x.k))+': '+(x.m?x.m+' dk'+(x.a?' ('+fmtTime(x.a.first_at)+' – '+fmtTime(x.a.last_at)+')':''):'çalışma yok')+'"><span class="v">'+(x.m||'')+'</span><i style="height:'+hp+'%"></i><span class="d">'+esc(lab)+'</span></div>'}).join('')+'</div><p class="sk-mut" style="margin:6px 0 0;font-size:12.5px">Sütunlar o gün kitapta geçen dakikayı gösterir; ayrıntı için sütunun üzerine gel.</p></div>';
+  }
+  /* seviyeler */
+  h+='<div class="cls"><h3>Seviyelere göre ilerleme</h3><div class="sk-lv">';
+  D.levels.forEach(function(L){ var ls=L.lessons.filter(function(x){return x.num!=='7.0'}); var dn=ls.filter(function(x){return done[x.num]}).length, pp=pct(dn,ls.length);
+    h+='<details class="sk-l" style="--lv:'+L.color+'"><summary><span class="sk-ln">'+L.n+'</span><span class="sk-lt">'+esc(L.name)+'</span><span class="sk-lb"><i style="width:'+pp+'%"></i></span><span class="sk-lc">'+dn+'/'+ls.length+'</span></summary>'
+      +'<div class="lgrid">'+ls.map(function(x){return '<span class="'+(done[x.num]?'on':'')+'" title="'+esc(x.title)+(x.foy?(foy[x.foy]?' · föy ✓':' · föy –'):'')+'">'+x.num+(x.foy&&foy[x.foy]?'<br>F'+x.foy:'')+'</span>'}).join('')+'</div></details>' });
+  h+='</div><p class="sk-mut" style="margin:8px 0 0;font-size:12.5px">Bir seviyeye dokununca derslerini görürsün; renkli kutular tamamlanan derslerdir.</p></div>';
+  /* en çok çalıştığı sayfalar */
+  if(vis&&vis.length){ var top=vis.slice().sort(function(a,b){return b.secs-a.secs}).slice(0,5), tm=top[0].secs||1;
+    h+='<div class="cls"><h3>En çok zaman geçirdiği sayfalar</h3><div class="sk-top">'+top.map(function(v){var t=routeTitle(v.route)||v.route; return '<div class="sk-tr"><a href="#'+esc(v.route)+'">'+esc(t)+'</a><span class="sk-tb"><i style="width:'+Math.max(4,Math.round(100*v.secs/tm))+'%"></i></span><span class="sk-tv">'+fmtDur(v.secs)+'</span></div>'}).join('')+'</div></div>' }
+  /* ayrıntılar (katlı) */
+  var det='';
+  if(act&&act.length) det+='<h4>Aktif olduğu günler <small class="sk-mut">son 30 gün</small></h4><table class="ptab"><tr><th>Gün</th><th>İlk – son giriş</th><th>Süre</th></tr>'+act.map(function(a){return '<tr><td>'+esc(fmtDay(a.day))+'</td><td>'+fmtTime(a.first_at)+' – '+fmtTime(a.last_at)+'</td><td class="num">'+fmtDur(a.secs)+'</td></tr>'}).join('')+'</table>';
+  if(vis&&vis.length) det+='<h4>Açtığı bütün sayfalar <small class="sk-mut">en son açılan üstte</small></h4><table class="ptab"><tr><th>Sayfa</th><th>Açılış</th><th>Süre</th><th>Son açılış</th></tr>'+vis.map(function(v){var t=routeTitle(v.route); return '<tr><td>'+(t?'<a href="#'+esc(v.route)+'">'+esc(t)+'</a>':esc(v.route))+'</td><td class="num">'+v.opens+'</td><td class="num">'+fmtDur(v.secs)+'</td><td>'+fmtDate(v.last_at)+'</td></tr>'}).join('')+'</table>';
   var ansRows=rows.filter(function(r){return r.kind==='answer'}).sort(function(a,b){return a.key<b.key?-1:1});
-  if(ansRows.length){ h+='<h3 style="margin:16px 0 6px">Föy cevapları</h3>'+ansRows.map(function(r){return '<details class="card"><summary>'+esc(r.key.slice(4))+'</summary><div style="padding:0 16px 14px;white-space:pre-wrap">'+esc((r.value||{}).t||'')+'</div></details>'}).join('') }
+  if(ansRows.length) det+='<h4>Föy cevapları ('+ansRows.length+')</h4>'+ansRows.map(function(r){return '<details class="card"><summary>'+esc(r.key.slice(4))+'</summary><div style="padding:0 16px 14px;white-space:pre-wrap">'+esc((r.value||{}).t||'')+'</div></details>'}).join('');
+  if(det) h+='<details class="cls sk-det"><summary><b>Ayrıntılı kayıtlar</b> <small class="sk-mut">günlük giriş saatleri, açılan bütün sayfalar, föy cevapları</small></summary>'+det+'</details>';
+  if(p.data.role==='student'&&p.data.class_id&&p.data.approved!==false) h+='<p style="margin:14px 0 0"><button class="pill-btn ghost" type="button" data-sap="0" style="padding:6px 14px;font-size:13px">Sınıftan çıkar</button></p>';
   view.innerHTML=h;
   $$('[data-sap]',view).forEach(function(b){b.addEventListener('click',async function(){ var ok=this.dataset.sap==='1';
     if(!ok&&!confirm(p.data.approved===false?'Bu öğrencinin kaydı reddedilsin mi?':'Öğrenci sınıftan çıkarılsın mı? Yeniden katılırsa tekrar onay gerekir.')) return;
