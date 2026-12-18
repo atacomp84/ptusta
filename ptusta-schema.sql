@@ -823,11 +823,10 @@ grant select on public.solution_release to authenticated;
 
 create or replace function public.release_solution(p_class uuid, p_grp text, p_on boolean) returns boolean
 language plpgsql security definer set search_path = public as
-'declare v_t uuid;
-begin
-  select teacher_id into v_t from public.classes where id = p_class;
-  if not found then raise exception ''Sinif bulunamadi''; end if;
-  if v_t is distinct from auth.uid() then raise exception ''Yalnizca sinifin ogretmeni acabilir''; end if;
+'begin
+  if not exists (select 1 from public.classes c where c.id = p_class and c.teacher_id = auth.uid()) then
+    raise exception ''Yalnizca sinifin ogretmeni acabilir'';
+  end if;
   if coalesce(p_grp, '''') = '''' then raise exception ''Cozum grubu bos''; end if;
   if p_on then
     insert into public.solution_release (class_id, grp, released_by) values (p_class, p_grp, auth.uid()) on conflict do nothing;
@@ -841,8 +840,7 @@ grant execute on function public.release_solution(uuid, text, boolean) to authen
 
 create or replace function public.put_solutions(p_app text, p_rows jsonb) returns int
 language plpgsql security definer set search_path = public as
-'declare n int;
-begin
+'begin
   if not coalesce(public.is_admin(), false) then raise exception ''Yalnizca super admin''; end if;
   if p_app not in (''pt'',''py'') then raise exception ''Bilinmeyen uygulama''; end if;
   if jsonb_typeof(p_rows) <> ''array'' or jsonb_array_length(p_rows) = 0 then raise exception ''Cozum listesi bos''; end if;
@@ -851,8 +849,7 @@ begin
     select distinct on (r->>''k'') p_app, r->>''k'', coalesce(r->>''g'', ''''), r->>''h''
       from jsonb_array_elements(p_rows) r
      where coalesce(r->>''k'', '''') <> '''' and coalesce(r->>''h'', '''') <> '''';
-  get diagnostics n = row_count;
-  return n;
+  return (select count(*) from public.solutions where app = p_app)::int;
 end';
 revoke all on function public.put_solutions(text, jsonb) from public;
 grant execute on function public.put_solutions(text, jsonb) to authenticated;
