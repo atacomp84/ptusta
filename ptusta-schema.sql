@@ -738,6 +738,28 @@ end $$;
 revoke all on function public.delete_class(uuid) from public;
 grant execute on function public.delete_class(uuid) to authenticated;
 
+-- Süper admin öğretmen hesabını (sınıfları ve öğrencileriyle) siler (göç 9)
+create or replace function public.delete_teacher(p_user uuid) returns int
+language plpgsql security definer set search_path = public, auth as $$
+declare v_role text; n int := 0;
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Yalnızca süper admin'; end if;
+  select role into v_role from public.profiles where id = p_user;
+  if not found then raise exception 'Hesap bulunamadı'; end if;
+  if v_role not in ('teacher','pending') then raise exception 'Yalnız öğretmen hesabı silinebilir'; end if;
+  with s as (
+    select p.id from public.profiles p join public.classes c on c.id = p.class_id
+     where c.teacher_id = p_user and p.role = 'student'
+  ), d as (
+    delete from auth.users u using s where u.id = s.id returning 1
+  ) select count(*) into n from d;
+  delete from public.classes where teacher_id = p_user;
+  delete from auth.users where id = p_user;
+  return n;
+end $$;
+revoke all on function public.delete_teacher(uuid) from public;
+grant execute on function public.delete_teacher(uuid) to authenticated;
+
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.classes, public.progress, public.notes to authenticated;
 grant select on public.activity, public.views to authenticated;
