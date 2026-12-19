@@ -240,10 +240,16 @@ E('aclgroup', r'\(config-(?:sub)?if', r'ip access-group (\S+) (in|out)', 'ip acc
   None, 'Bir arayüzde her yön için yalnızca bir liste olabilir; ikincisini bağlarsan ilki düşer. Genel kural: standart liste hedefe yakın arayüze, genişletilmiş liste kaynağa yakın arayüze konur.')
 E('noaclgroup', r'\(config-(?:sub)?if', r'no ip access-group (\S+) (in|out)', 'no ip access-group LİSTE in|out',
   '<code>$1</code> listesini bu arayüzün <code>$2</code> yönünden <b>söker</b>. Liste silinmez, yalnızca arayüzle bağı kesilir; trafik yeniden denetimsiz geçer. Bir listeyi değiştirmeden ya da başkasıyla değiştirmeden önce yapılır.', None, None)
-E('showacl', r'[#>]$', r'show access-lists', 'show access-lists',
+E('showacl', r'[#>]$', r'show access-lists(?: (\S+))?', 'show access-lists [LİSTE]',
   'Cihazdaki bütün erişim listelerini satır satır gösterir. Her satırın sonundaki <b>eşleşme sayacı</b>, o satıra kaç paketin uyduğunu söyler; listenin gerçekten çalışıp çalışmadığını buradan anlarsın.',
   'Extended IP access list 100\n    10 permit tcp 192.168.1.0 0.0.0.255 host 10.0.0.5 eq www (12 match(es))\n    20 deny ip any any (4 match(es))',
   'Sayaç hiç artmıyorsa trafik o satıra ulaşmıyordur: liste yanlış arayüze ya da yanlış yöne bağlanmış, ya da üstteki bir satır paketi daha önce yakalamış olabilir.')
+E('aclremark', r'\(config-(?:ext|std)-nacl\)#', r'remark (.+)', 'remark AÇIKLAMA',
+  'Listeye bir <b>açıklama satırı</b> ekler; trafiğe hiçbir etkisi yoktur. Listeyi aylar sonra okuyan kişiye (ya da sana) bu kuralların neden yazıldığını söyler.',
+  None, 'Açıklama da bir satır sayılır ve listede görünür; kısa ve anlaşılır tut.')
+E('aclseq', r'\(config-(?:ext|std)-nacl\)#', r'(\d+) (permit|deny) (.+)', 'SIRA permit|deny …  (adlı liste içinde)',
+  lambda m, x: 'Adlı listeye <b>%s numaralı sıraya</b> bir satır ekler; satır, numarası küçük olanlardan sonra, büyük olanlardan önce okunur. ' % m.group(1) + acl_text(m.group(2).lower(), m.group(3)),
+  None, 'Satırlar 10, 20, 30 diye numaralanır; aradaki boşluklar araya ekleme içindir. Bir satırı silmek için listenin içinde <code>no NUMARA</code> yazılır.')
 E('showipint', r'[#>]$', r'show ip interface ' + IFN, 'show ip interface ARAYÜZ',
   '<code>$1</code> arayüzünün IP ile ilgili bütün ayarlarını gösterir. ACL çalışırken aranan iki satır şunlardır: bu arayüze giriş ve çıkış yönünde hangi liste bağlı.',
   'GigabitEthernet0/1 is up, line protocol is up\n  Internet address is 10.0.0.1/30\n  Outgoing access list is 100\n  Inbound  access list is not set', None)

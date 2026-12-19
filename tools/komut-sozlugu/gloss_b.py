@@ -146,6 +146,9 @@ E('chgroup', r'\(config-if', r'channel-group (\d+) mode (active|passive|desirabl
           'on': 'hiç pazarlık yapmadan demeti zorla açar. Karşı uç da <code>on</code> olmalıdır.'}[m.group(2).lower()]),
   ('Kontrol', '$D# show etherchannel summary\nGroup  Port-channel  Protocol    Ports\n1      Po1(SU)       LACP        Fa0/1(P) Fa0/2(P)'),
   'İki uç aynı protokolü konuşmalıdır: bir uç LACP (active/passive), diğeri PAgP (desirable/auto) ise demet kurulmaz. Demete girecek portların hızı, duplex’i ve VLAN/trunk ayarı aynı olmalıdır.', GRP)
+E('showethlb', r'[#>]$', r'show etherchannel load-balance', 'show etherchannel load-balance',
+  'Demetteki trafiğin kablolara <b>neye göre</b> dağıtıldığını gösterir (kaynak MAC, hedef MAC, kaynak + hedef IP …). Aynı iki uç arasındaki konuşma hep aynı kablodan gider; farklı konuşmalar farklı kablolara düşer.',
+  None, 'Hep aynı iki cihaz konuşuyorsa yük tek kabloda toplanır; <code>port-channel load-balance src-dst-ip</code> ile dağılımı çeşitlendirebilirsin.')
 E('showeth', r'[#>]$', r'show etherchannel summary', 'show etherchannel summary',
   'Switch’teki demetleri, kullanılan protokolü ve üye portların durumunu tek satırda gösterir. Parantez içindeki harfler durumdur.',
   'Group  Port-channel  Protocol    Ports\n------+-------------+-----------+----------------------\n1      Po1(SU)       LACP        Fa0/1(P) Fa0/2(P)\n\nPo1(SU) : S = Katman 2, U = kullanımda        → demet çalışıyor\nFa0/1(P): P = demetin içinde                  → üye sağlıklı\n(D) = kapalı   (s) = askıda   (I) = tek başına, demete girememiş',
