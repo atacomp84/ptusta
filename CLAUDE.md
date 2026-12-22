@@ -41,3 +41,4 @@
 - **Sürüm 66 (föy sorusu → konu):** her föy sorusunun altında “Konusuna git” bağlantısı var. Eşleme `bookdata` içinde ders kaydının `kn` alanında: her soru için `[ders no, o bölümde aynen geçen metin parçası]`. Tıklanınca ders o metnin olduğu yerden açılır (`knBul`/`knGoster`), altta “Föye dön” düğmesi çıkar ve aynı soruya döndürür. Ders metnini ya da föy sorusunu değiştirirsen `kn` metnini de güncelle; bulunamazsa ders baştan açılır.
 - **Sürüm 67:** 2.3’te komutların ilk geçtiği tabloya “Hangi modda?” sütunu, dört adımın başına “Hangi modda?” satırı ve `copy running-config startup-config` için kısa açıklama eklendi.
 - **Sürüm 68:** 2.4 ve 2.5’te de her komut bloğunun üstünde “Hangi modda?” satırı ve dersin başında mod tablosu var (2.3’teki düzenin devamı).
+- **Sürüm 69:** 2.3’ün “Çık ve kaydet” adımında `end` komutunun ne olduğu ve nereye yazıldığı üç maddeyle anlatıldı.
