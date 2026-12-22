@@ -26,3 +26,4 @@
 - **Bilgisayar blokları:** Yalnızca bilgisayar komutu içeren bloklar `<div class="cli pc">` sınıfını ve “… — Command Prompt” başlığını taşır; “CLI — Cisco IOS” başlığı yalnızca router/switch blokları içindir. Aynı blokta bilgisayar ve IOS komutlarını karıştırma.
 - **Dikkat:** Dosya büyük; tamamını okumak yerine ilgili bölümü ara. base64 bloklarına dokunma.
 - **Dil:** Kullanıcıyla Türkçe konuş; arayüz ve içerik Türkçe.
+- **Sürüm 52:** İkinci örnek sayfasında “İkinci örneği tamamladım” düğmesi (`ST.ex[num]`, eşitleme anahtarı `ex:<num>`, `progress.kind='ornek'`; sınıf özeti sayılarına katılmaz, Karne’de kutuda “Ö2”). Föy cevapları: `#cevap-<sınıf>[-<föy no>]` (`answersPage`) föy seçilir, her sorunun altında sınıfın cevapları ve yazmayanlar; Karne’deki liste `ansGroups` ile föy föy, soru metniyle (`fqTexts` föy HTML’indeki `.fq`’lerden okur). SQL gerekmez; çözüm kodu değişmez.
