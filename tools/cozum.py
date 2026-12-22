@@ -3,7 +3,8 @@
 
 Föy çözümleri ve sınav cevapları sayfada durmaz: yerinde yalnız yer tutucu kalır
   <div class="ogr" data-cz="<anahtar>" data-g="<grup>">Çözüm yükleniyor…</div><!--/ogr-->
-İçerik Supabase `solutions` tablosundadır (app='pt'); öğretmen bir grubu (foy-N, sinav-N) sınıfına açar.
+İçerik Supabase `solutions` tablosundadır (app='pt'); öğretmen bir grubu (foy-N, sinav-N, sira-S-D) sınıfına açar.
+“Sıra sende” cevapları da böyledir (grup sira-<seviye>-<ders>); “Şimdi kendin yap” çözümleri (özet “Çözüm:”) açık kalır.
 
   python3 tools/cozum.py kapat      açık içeriği sayfadan çıkarır, cozum.bin (şifreli paket) yazar
   python3 tools/cozum.py ac [kod]   cozum.bin'i çözüp içeriği sayfaya geri koyar (çözüm düzenlemeden ya da
@@ -36,7 +37,7 @@ def alanlar(D):
     for L in D['levels']:
         yield L, 'exam'
         for d in L['lessons']:
-            for a in ('html', 'sol_html'):
+            for a in ('html', 'ex', 'sol_html'):
                 if d.get(a): yield d, a
     for e in D.get('ekler', []): yield e, 'html'
 
