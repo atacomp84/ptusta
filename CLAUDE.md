@@ -42,3 +42,4 @@
 - **Sürüm 67:** 2.3’te komutların ilk geçtiği tabloya “Hangi modda?” sütunu, dört adımın başına “Hangi modda?” satırı ve `copy running-config startup-config` için kısa açıklama eklendi.
 - **Sürüm 68:** 2.4 ve 2.5’te de her komut bloğunun üstünde “Hangi modda?” satırı ve dersin başında mod tablosu var (2.3’teki düzenin devamı).
 - **Sürüm 69:** 2.3’ün “Çık ve kaydet” adımında `end` komutunun ne olduğu ve nereye yazıldığı üç maddeyle anlatıldı.
+- **Sürüm 70:** “Sınıflarım” sayfasında sınıflar açılır kapanır (`.sf`/`.kapali`). Birden çok sınıf varsa kapalı başlar; açık/kapalı durumu cihazda `ptusta-sinif-acik` anahtarında saklanır. Kapalı satırda öğrenci ve onay bekleyen sayısı görünür (`.sf-oz`, `fillClass` doldurur).
