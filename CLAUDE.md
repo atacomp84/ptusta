@@ -43,3 +43,4 @@
 - **Sürüm 68:** 2.4 ve 2.5’te de her komut bloğunun üstünde “Hangi modda?” satırı ve dersin başında mod tablosu var (2.3’teki düzenin devamı).
 - **Sürüm 69:** 2.3’ün “Çık ve kaydet” adımında `end` komutunun ne olduğu ve nereye yazıldığı üç maddeyle anlatıldı.
 - **Sürüm 70:** “Sınıflarım” sayfasında sınıflar açılır kapanır (`.sf`/`.kapali`). Birden çok sınıf varsa kapalı başlar; açık/kapalı durumu cihazda `ptusta-sinif-acik` anahtarında saklanır. Kapalı satırda öğrenci ve onay bekleyen sayısı görünür (`.sf-oz`, `fillClass` doldurur).
+- **Sürüm 71 / göç 19 (`2026-12-23`):** artı/eksi verme ve silme öğretmenin belirlediği kodu ister (`mark_pins`, `give_mark`, `delete_mark`, `set_mark_pin`, `has_mark_pin`). Denetim veritabanındadır; kod istemciye, depoya ya da cihaza yazılmaz. Kod belirlenmemişse ya da göç çalışmamışsa eski akış sürer. Kod alanı `type=text` + `-webkit-text-security` (tarayıcı parolayı kaydetmeyi önermesin diye).
