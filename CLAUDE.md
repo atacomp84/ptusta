@@ -45,3 +45,4 @@
 - **Sürüm 70:** “Sınıflarım” sayfasında sınıflar açılır kapanır (`.sf`/`.kapali`). Birden çok sınıf varsa kapalı başlar; açık/kapalı durumu cihazda `ptusta-sinif-acik` anahtarında saklanır. Kapalı satırda öğrenci ve onay bekleyen sayısı görünür (`.sf-oz`, `fillClass` doldurur).
 - **Sürüm 71 / göç 19 (`2026-12-23`):** artı/eksi verme ve silme öğretmenin belirlediği kodu ister (`mark_pins`, `give_mark`, `delete_mark`, `set_mark_pin`, `has_mark_pin`). Denetim veritabanındadır; kod istemciye, depoya ya da cihaza yazılmaz. Kod belirlenmemişse ya da göç çalışmamışsa eski akış sürer. Kod alanı `type=text` + `-webkit-text-security` (tarayıcı parolayı kaydetmeyi önermesin diye).
 - **Sürüm 72:** kitaptaki ptusta.netlify.app adresleri atapedia.com oldu.
+- **Sürüm 73:** kod belirlenmemişse artı/eksi penceresi bunu söyler ve “Kod belirle” düğmesi gösterir. Kod hesaba bağlıdır; PT ve Python hesapları ayrı olduğundan ikisinde ayrı belirlenir.
