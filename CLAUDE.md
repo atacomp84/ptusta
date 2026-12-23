@@ -48,3 +48,4 @@
 - **Sürüm 73:** kod belirlenmemişse artı/eksi penceresi bunu söyler ve “Kod belirle” düğmesi gösterir. Kod hesaba bağlıdır; PT ve Python hesapları ayrı olduğundan ikisinde ayrı belirlenir.
 - **Sürüm 74:** `give_mark`/`delete_mark`/`set_mark_pin` tek OUT parametrelidir ve PostgREST'ten `{r:'ok'}` döner; `pinRpc` bunu açar (önceden işlem kaydolduğu hâlde “Kaydedilemedi” yazıyordu).
 - **Sürüm 75:** öğretmenin Hesabım sayfasında “Artı / eksi kodu” kartı (`pinKart`): kodu belirler, şimdiki koduyla değiştirir.
+- **Sürüm 76 / göç 20 (`2026-12-23b`):** “Kodumu unuttum”: öğretmen giriş şifresiyle kodunu yeniler (`reset_mark_pin(p_pass,p_new)`, `pinForget`). Şifre alanı bilerek `type=text` + disc: tarayıcı kayıtlı şifreyi kendiliğinden doldurup öğrenciye yol açmasın.
