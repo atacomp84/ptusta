@@ -174,5 +174,5 @@ E('webvpnen', r'\(config-webvpn\)#', r'enable (\S+)', 'enable ARAYÜZ-ADI',
 
 GRP = 'Genel kalıplar'
 E('no', None, r'no (.+)', 'no KOMUT',
-  'Başındaki <code>no</code>, arkasından gelen ayarı <b>kaldırır ya da kapatır</b>: burada <code>$1</code> geri alınıyor. IOS’ta “sil” diye ayrı bir komut yoktur; bir satırı silmek için aynı satırı başına <code>no</code> koyarak yazarsın.',
+  'Başındaki <code>no</code>, arkasından gelen ayarı <b>kaldırır ya da kapatır</b>: burada <code>$1</code> geri alınıyor. IOS’ta tek bir ayar satırını silen ayrı bir komut yoktur; bir satırı silmek için aynı satırı başına <code>no</code> koyarak yazarsın.',
   None, None, GRP)

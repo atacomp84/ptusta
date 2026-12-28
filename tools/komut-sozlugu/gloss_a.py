@@ -28,11 +28,11 @@ E('hostname', r'\(config\)#', r'hostname (\S+)', 'hostname AD',
   'PT’de cihazın altında görünen etiket (Display Name) ayrı bir şeydir; <code>hostname</code> onu değiştirmez. Karışmaması için ikisine aynı adı ver.')
 E('enasec', r'\(config\)#', r'enable secret (\S+)', 'enable secret PAROLA',
   'Yetkili moda (<code>#</code>) geçişe parola koyar. Bundan sonra <code>enable</code> yazan herkese <code>Password:</code> sorulur; doğru cevap <code>$1</code>. “secret”, parolayı yapılandırma dosyasında okunamayan bir özet olarak saklar; kimse dosyaya bakıp parolayı öğrenemez.',
-  ('Denemek için', '$D# disable\n$D> enable\nPassword:                 ← $1 yaz; yazdığın görünmez\n$D#\n\nshow running-config içinde:\nenable secret 5 $$1$$mERr$$hx5rVt7rPNoS4wqbXKX7m0'),
+  ('Denemek için', '$D# disable\n$D> enable\nPassword:                 ← $1 yaz; yazdığın görünmez\n$D#\n\nshow running-config içinde:\nenable secret 5 $$1$$mERr$$KQobtuGxUNQnDmBNigWt80'),
   'Parola büyük/küçük harfe duyarlıdır. Eski <code>enable password</code> komutu parolayı düz yazıyla saklar; onu kullanma.')
 E('svcpw', r'\(config\)#', r'service password-encryption', 'service password-encryption',
   'Yapılandırma dosyasında <b>düz yazıyla duran</b> parolaları (konsol ve VTY hatlarındaki <code>password …</code>) karıştırarak gösterir. Amaç, ekrana ya da çıktıya bakan birinin parolayı okuyamamasıdır. <code>enable secret</code> zaten gizli saklandığı için ona etkisi yoktur.',
-  ('show running-config’te', 'önce :  password Konsol123\nsonra:  password 7 0822455D0A1648141D'),
+  ('show running-config’te', 'önce :  password Konsol123\nsonra:  password 7 080A43401A1609464058'),
   'Bu “tip 7” karıştırma zayıftır, internetteki araçlarla geri çözülür; yalnızca göz ucuyla okunmayı önler. Asıl koruma <code>secret</code> kullanmaktır.')
 E('banner', r'\(config\)#', r'banner motd\s+(\S)\s*(.*?)\s*\1?', 'banner motd #MESAJ#',
   'MOTD = <i>Message Of The Day</i> (günün mesajı). Cihaza bağlanan herkese, <b>parola sorulmadan önce</b> gösterilecek uyarı yazısını ayarlar. Yazımı: <code>banner motd</code> + ayırıcı karakter + mesaj + aynı ayırıcı karakter. Buradaki ayırıcı <code>$1</code>: ilki “mesaj başlıyor”, ikincisi “mesaj bitti” demektir; mesajın kendisi “$2”.',
@@ -53,7 +53,7 @@ E('write', r'#$', r'(?:write memory|write|wr)', 'write memory',
   '$D# write\nBuilding configuration...\n[OK]', None)
 E('showrun', r'#$', r'(?:show running-config|sh run)', 'show running-config',
   'Cihazın <b>şu anda çalıştığı</b> ayarların tamamını gösterir (RAM’deki dosya). Yazdığın her yapılandırma komutu anında bu dosyaya girer; yani “komutum yerine ulaştı mı?” sorusunun cevabı buradadır. Çıktı uzundur: <code>--More--</code> yazısında Space bir sayfa, Enter bir satır ilerletir, <code>q</code> çıkar.',
-  '$D# show running-config\nBuilding configuration...\nhostname R1\nenable secret 5 $$1$$mERr$$hx5rVt7rPNoS4wqbXKX7m0\ninterface GigabitEthernet0/0\n ip address 192.168.1.1 255.255.255.0\n duplex auto\n --More--',
+  '$D# show running-config\nBuilding configuration...\nhostname R2\nenable secret 5 $$1$$mERr$$T/tSIU8dRT7GDZI6P755s0\ninterface GigabitEthernet0/0\n ip address 192.168.1.1 255.255.255.0\n duplex auto\n --More--',
   'Burada gördüğün, kaydedilmiş olan demek değildir. Kayıtlı olanı <code>show startup-config</code> gösterir; ikisi farklıysa kaydetmemişsin demektir.')
 E('showstart', r'#$', r'(?:show startup-config|sh start)', 'show startup-config',
   'Kalıcı bellekte (NVRAM) <b>kayıtlı duran</b> ayarları gösterir; cihaz bir sonraki açılışta bunları okuyacaktır. <code>show running-config</code> ile karşılaştırırsan kaydetmediğin değişiklikleri görürsün.',
