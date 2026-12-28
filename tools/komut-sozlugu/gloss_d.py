@@ -129,7 +129,7 @@ E('tundst', r'\(config-if', r'tunnel destination ' + IP, 'tunnel destination IP'
   'Buraya karşı router’ın iç ağ adresi ya da tünel adresi yazılmaz. Bu adrese internet üzerinden ping atılamıyorsa tünel açılmaz.')
 E('isakmppol', r'\(config\)#', r'crypto isakmp policy (\d+)', 'crypto isakmp policy N',
   'IPsec VPN’in <b>birinci aşamasının</b> (iki router’ın birbirini tanıyıp güvenli bir görüşme kanalı açması) kurallarını yazmaya başlar. <code>$1</code> politikanın sıra numarasıdır; birden çok politika varsa küçük numaralı önce denenir. Altına şifreleme, özet, doğrulama, grup ve süre yazılır.', None,
-  'İki router’da bu beş değerin hepsi aynı olmalıdır; biri bile farklıysa birinci aşama kurulamaz.')
+  'Şifreleme, özet, doğrulama ve grup iki router’da aynı olmalıdır; biri bile farklıysa birinci aşama kurulamaz. Süre farklıysa kısa olan geçerli olur.')
 E('isaenc', r'\(config-isakmp\)#', r'encryption (.+)', 'encryption aes 256',
   'Görüşme kanalının <b>hangi şifreleme yöntemiyle</b> korunacağını seçer: <code>$1</code>. AES bugünün standart şifresidir; yanındaki sayı anahtar uzunluğudur (bit), büyüdükçe kırılması zorlaşır.', None, None)
 E('isahash', r'\(config-isakmp\)#', r'hash (\S+)', 'hash sha',

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Her dersin ve ikinci örneğin komutlarını tek listede toplar (`section.tkl`, sürüm 81): solda komut, yanında ne yaptığı;
-yeni komutun kartı kendi satırının içinde açılır. Seviye 1 ön izlemeleri, katlı alıştırma çözümleri ve laboratuvar kartları
-eskisi gibi bloğun altında kutu alır (katlı çözümdeki komut listeye girmez, cevap sızar).
+"""Komut sözlüğünden açıklama kutularını (`.kx`) ve Komut Kütüphanesi sayfasını üretir.
+Derslerde ve ikinci örneklerde (`pl`) komut ile açıklaması yan yana, elle yazılıdır (`.ka` satırları); betik onlara dokunmaz,
+yalnız hangi komutun ilk nerede öğretildiğini izler. Katlı çözümler, föyler ve laboratuvar kartları bloğun altında kutu alır.
 Kullanım: python3 tools/cozum.py ac && python3 tools/komut-sozlugu/build.py index.html && python3 tools/cozum.py kapat
-Yeniden çalıştırılabilir: eski kutuları ve listeleri söküp baştan üretir."""
+Yeniden çalıştırılabilir: eski kutuları söküp baştan üretir."""
 import re, json, html, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from engine import parse_pre, explain
+from engine import parse_pre, explain, PROMPT
 from gloss import G, GROUPS, c, fill
 from engine import explain
 from gloss_cards import CARDS
@@ -163,72 +163,23 @@ def inject(s, seen, allseen=False, allopen=False, preview=False):
     hs = set()
     return CLI.sub(lambda m: m.group(1) + box(m.group(2), seen, allseen, allopen, hs, 'pv' if m.group(1).startswith('<div class="cli pv"') else preview), s)
 
-TKL = re.compile(r'<section class="tkl">.*?</section><!--/tkl-->', re.S)
-# liste, son ana CLI bloğundan sonra gelen ilk bölüm/kutu sınırına konur
-SINIR = re.compile(r'<details|</details>|(<div class="box (?:life|warn|task|tip)|<h3|<div class="quiz)')
-PARCA = re.compile(r'<details|</details>|<p class="kst"><span>[^<]*</span>(.*?)</p>|<h3[^>]*>(.*?)</h3>|<div class="cli(?: pc| pv)?">.*?<pre>(.*?)</pre></div>', re.S)
-TEK = ('b', 'code', 'i', 'em')
+# Yeni ders düzeni (ders kaydında `pl`): komut ile açıklaması yan yana, `.ka` satırlarında elle durur; betik onlara
+# dokunmaz. Yalnız hangi komutun nerede öğretildiğini izler ki sonraki föy ve çözüm kutuları doğru üretilsin.
+YD = re.compile(r'<div class="tum".*?</ol></div>|<ol class="ka[^"]*\bpv\b.*?</ol>|<div class="kc"><i>([^<]*)</i> <b>(.*?)</b></div>|<div class="cli(?: pc| pv)?">.*?<pre>(.*?)</pre></div>', re.S)
 
-def bol(t):
-    """Açıklamanın ilk cümlesi (satırda görünür) ve kalanı (satır açılınca)."""
-    for m in re.finditer(r'[.!?](?=\s+[A-ZÇĞİÖŞÜ“(<])', t):
-        a, b = t[:m.end()], t[m.end():].strip()
-        if all(len(re.findall('<%s[ >]' % k, a)) == a.count('</%s>' % k) for k in TEK) and not a.endswith('ör.'): return a, b
-    return t, ''
-
-def toplu(s, seen):
-    """Dersin (ya da ikinci örneğin) bütün komutları, yazılma sırasıyla tek listede."""
-    s = TKL.sub('', KX.sub('', s))
-    der, bas, son, ctx, G, gor, yaz, ekle = 0, '', 0, {}, [], set(), set(), []
-    for m in PARCA.finditer(s):
-        t = m.group(0)
-        if t == '<details': der += 1; continue
-        if t == '</details>': der -= 1; continue
-        if m.group(1) or m.group(2): bas = re.sub(r'<[^>]+>', '', m.group(1) or m.group(2)).replace('Birlikte yapalım: a', 'A').replace('Birlikte yapalım: i', 'İ'); continue
-        if der: ekle.append((m.end(), box(m.group(3), seen, hs=set()))); continue   # katlı çözüm: kutu yerinde
-        son = m.end()
-        for dev, mode, cmd in parse_pre(m.group(3)):
-            ifc = ctx.get('if'); r = explain([(dev, mode, cmd)], ctx)[0]
-            if r['e'] is None: continue
-            r['ifc'] = ifc; i = r['e']['id']; vk = vkey(r); ilk = i not in FIRST; pc = ispc(dev)
-            if ilk: FIRST[i] = (r, WHERE[0])
-            k, d = bol(r['t']); ic = ''; kart = False
-            if vk not in seen and i in CARDS and i not in CARDED:
-                CARDED.add(i); ic = card(r); kart = True
-            elif i not in gor:
-                if d: ic += '<p>%s</p>' % d
-                if vk not in seen:
-                    if r['g']:
-                        lab, txt = r['g'] if isinstance(r['g'], tuple) else ('Ekranda', r['g'])
-                        ic += '<div class="kg"><span>%s</span><pre class="ko">%s</pre></div>' % (esc(lab), esc(txt))
-                    if r['h']: ic += '<p class="kh"><b>Dikkat:</b> %s</p>' % r['h']
-                elif FIRST[i][1] and FIRST[i][1] != WHERE[0]:
-                    ic += '<p>İlk anlatıldığı yer: <a href="#ders-%s">Ders %s</a></p>' % (FIRST[i][1].replace('.', '-'), FIRST[i][1])
-            seen.add(vk); gor.add(i)
-            a = (bas, pc)
-            if not G or G[-1][0] != a: G.append((a, [], []))
-            bs = '<span class="tk"><i>%s</i> <code>%s</code>%s</span><span class="ta">%s</span>' % (esc(dev + mode), esc(cmd), ' <em>yeni</em>' if ilk else '', k)
-            G[-1][1].append(('<details class="ts%s"><summary>%s</summary><div>%s</div></details>' % (' gen' if kart else '', bs, ic)) if ic else '<div class="ts">%s</div>' % bs)
-            G[-1][2].append((mode, cmd.lower()) not in yaz); yaz.add((mode, cmd.lower()))
-    G = [g for g in G if any(g[2])]          # yalnız tekrar olan bölüm (ör. “Hepsi bir arada”) listeye girmez
-    n = sum(len(g[1]) for g in G)
-    if n:
-        yeni = any('<em>yeni</em>' in x for g in G for x in g[1])
-        L = ('<section class="tkl"><h3>Bu %s bütün komutları</h3><p>%d satır, yazdığın sırayla. Yanında + olan satıra dokunursan ayrıntısı açılır%s.</p>%s</section><!--/tkl-->' % (
-            'örneğin' if WHERE[1] else 'dersin', n, '; “yeni” yazanları ilk kez görüyorsun' if yeni else '',
-            ''.join('<details class="tkg"%s><summary>%s <small>%d komut</small></summary>%s</details>' % (
-                ' open' if n <= 25 or not j else '', (esc(b[0]) if '&' not in b[0] else b[0]) + (' (bilgisayarda)' if b[1] else ''), len(R), ''.join(R)) for j, (b, R, _) in enumerate(G))))
-        d, yer = 0, len(s)
-        for m in SINIR.finditer(s, son):
-            t = m.group(0)
-            if t == '</details>': d -= 1
-            elif t == '<details':
-                if not d and s[m.start():m.start() + 26].startswith('<details class="mrk"'): yer = m.start(); break
-                d += 1
-            elif not d: yer = m.start(); break
-        ekle.append((yer, L))
-    for yer, h in sorted(ekle, key=lambda x: -x[0]): s = s[:yer] + h + s[yer:]
-    return s
+def yeni_duzen(s, seen, seviye1=False):
+    s = KX.sub('', s); ctx = {}
+    def f(m):
+        if m.group(3) is not None: return m.group(0) + box(m.group(3), seen, hs=set())
+        if m.group(1) is None: return m.group(0)
+        sb, cmd = html.unescape(m.group(1)), html.unescape(m.group(2)); p = PROMPT.match(sb + ' x'); dev, mode = p.group(1), (p.group(2) or '') + p.group(3)
+        ifc = ctx.get('if'); r = explain([(dev, mode, cmd)], ctx)[0]
+        if r['e'] is None or (seviye1 and not ispc(dev)): return m.group(0)
+        r['ifc'] = ifc; i = r['e']['id']; vk = vkey(r)
+        FIRST.setdefault(i, (r, WHERE[0]))
+        if vk not in seen and i in CARDS: CARDED.add(i)
+        seen.add(vk); return m.group(0)
+    return YD.sub(f, s)
 
 EXTRA = {  # kitapta CLI bloğunda geçmeyen ama sözlükte olan komutlar için örnek
     'nodomlookup': ('R1', '(config)#', 'no ip domain-lookup'),
@@ -321,7 +272,7 @@ def glossary_page(first):
     """Komut Kütüphanesi sayfasının sonuna eklenen örnekli sözlük (gruplara göre)."""
     o = ['<div class="kxl"><h2 class="sec">Komut sözlüğü: her komut, örneğiyle</h2>'
          '<p>Yukarıdaki tablolar hızlı bakış içindir. Aşağıda kitapta geçen her komutun <b>ne yaptığı</b>, kitaptaki bir örneği, yazınca <b>ekranda ne göreceğin</b> ve en sık yapılan hata yer alır. '
-         'Her dersin sonundaki “Bu dersin bütün komutları” listesi de bu sözlükten gelir; orada açıklamalar o dersteki adreslere göre yazılmıştır.</p>']
+         'Derslerde her komutun açıklaması komutun hemen yanında, o dersteki adreslere göre yazılıdır; bir komutu sonradan unutursan buraya bak.</p>']
     o.append(modemap_html())
     o.append('<h3>Komutlar, başlık başlık</h3>')
     for gi, grp in enumerate(GROUPS, 1):
@@ -357,7 +308,7 @@ def process(D):
             for k in ('html', 'ex', 'sol_html', 'foy_html'):
                 if not x.get(k): continue
                 WHERE[1] = k == 'ex'
-                if li and k in ('html', 'ex'): x[k] = cnt(0, toplu(x[k], seen)); continue
+                if x.get('pl') and k in ('html', 'ex'): x[k] = cnt(0, yeni_duzen(x[k], seen, not li)); continue
                 x[k] = cnt(0, inject(x[k], seen, preview=(li == 0)))
     WHERE[0] = ''
     for lab in D.get('labs13', []):
@@ -410,15 +361,6 @@ details.kkq>div{padding:0 12px 10px;line-height:1.55}
 .kst{font-weight:700;margin:26px 0 -6px}.kst span{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--lv);color:#fff;font-size:13.5px;margin-right:8px}
 @media (max-width:640px){.kr{grid-template-columns:minmax(0,1fr);gap:2px}.kx{padding:10px 11px 2px}.kkh .kks{margin-left:0;width:100%}.kk{padding:12px 12px 4px}}
 @media print{details.kxm>summary{display:none}}
-.tkl{margin:44px 0 34px}.tkl>p{margin:0 0 12px}.tkb,.tkgit{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:9px 14px;font:700 14.5px var(--sat);cursor:pointer}.tkb{margin:0 0 14px}.tkgit{display:block;margin:0 0 20px;color:var(--bl)}
-.tkg{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 14px;overflow:hidden}
-.tkg>summary{cursor:pointer;padding:11px 16px;font:900 16px/1.4 var(--sat);color:var(--nv)}.tkg>summary small{font-weight:400;font-size:13.5px;color:var(--muted);margin-left:6px}.tkg[open]>summary{border-bottom:1px solid var(--line)}
-.ts,.ts>summary{display:block}.ts+.ts{border-top:1px solid var(--line)}
-div.ts,.ts>summary{display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr) 16px;gap:2px 18px;padding:9px 16px;line-height:1.5;list-style:none}
-.ts>summary{cursor:pointer}.ts>summary::-webkit-details-marker{display:none}.ts>summary::after{content:"+";font:700 18px/1.3 var(--mono);color:var(--bl);text-align:right}.ts[open]>summary::after{content:"–"}.ts>summary:hover{background:var(--bl2)}
-.tk{min-width:0;overflow-wrap:anywhere}.ta{min-width:0;overflow-wrap:anywhere}.tk i{font:400 13px var(--mono);color:var(--muted)}.tk>code{font-size:14.5px;font-weight:700;background:none;border:0;padding:0;color:var(--nv)}.tk em{font-style:normal;font-weight:700;font-size:13px;color:var(--bl)}
-.ts>div{padding:2px 16px 12px;margin-left:calc(43% + 8px)}.ts>div p{margin:0 0 8px;line-height:1.55}.ts.gen>div{margin-left:0}.ts .kk{margin:4px 0 6px;box-shadow:none}.ts .kk .kb{display:none}.ts .kk .kb+.kt{border-top:0}
-@media(max-width:640px){div.ts,.ts>summary{grid-template-columns:minmax(0,1fr) 16px;padding:9px 13px}.ts .tk,.ts .ta{grid-column:1}.ts>summary::after{grid-column:2;grid-row:1}.ts>div{margin-left:0;padding:0 13px 10px}.tkg>summary{padding:11px 13px}}
 /*-kx*/'''
 CSSRE = re.compile(r'/\*kx\*/.*?/\*-kx\*/', re.S)
 

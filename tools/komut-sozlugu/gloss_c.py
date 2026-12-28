@@ -246,7 +246,7 @@ E('showacl', r'[#>]$', r'show access-lists(?: (\S+))?', 'show access-lists [LİS
   'Sayaç hiç artmıyorsa trafik o satıra ulaşmıyordur: liste yanlış arayüze ya da yanlış yöne bağlanmış, ya da üstteki bir satır paketi daha önce yakalamış olabilir.')
 E('aclremark', r'\(config-(?:ext|std)-nacl\)#', r'remark (.+)', 'remark AÇIKLAMA',
   'Listeye bir <b>açıklama satırı</b> ekler; trafiğe hiçbir etkisi yoktur. Listeyi aylar sonra okuyan kişiye (ya da sana) bu kuralların neden yazıldığını söyler.',
-  None, 'Açıklama da bir satır sayılır ve listede görünür; kısa ve anlaşılır tut.')
+  None, 'Açıklama <code>show running-config</code> çıktısında görünür, <code>show access-lists</code> çıktısında görünmez; kısa ve anlaşılır tut.')
 E('aclseq', r'\(config-(?:ext|std)-nacl\)#', r'(\d+) (permit|deny) (.+)', 'SIRA permit|deny …  (adlı liste içinde)',
   lambda m, x: 'Adlı listeye <b>%s numaralı sıraya</b> bir satır ekler; satır, numarası küçük olanlardan sonra, büyük olanlardan önce okunur. ' % m.group(1) + acl_text(m.group(2).lower(), m.group(3)),
   None, 'Satırlar 10, 20, 30 diye numaralanır; aradaki boşluklar araya ekleme içindir. Bir satırı silmek için listenin içinde <code>no NUMARA</code> yazılır.')

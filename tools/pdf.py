@@ -29,10 +29,8 @@ SINAVK = {L['n']: re.findall(r'<b>Cevap: ([A-D])</b>', L['exam']) for L in D['le
 def temiz(s, cevap=True):
     s = re.sub(r'ptico:([\w-]+)', lambda m: ICO.get(m.group(1), ''), s)
     s = re.sub(r'<details class="kxm[^"]*">.*?</details>', '', s, flags=re.S)       # daha önce öğretilmiş komutların katlı açıklaması: baskıda yok
-    # toplu komut listesi: bilinen komutta yalnızca satır, yeni komutta satır + kart
-    s = re.sub(r'<details class="ts"><summary>(.*?)</summary>.*?</details>', r'<div class="ts">\1</div>', s, flags=re.S)
-    s = re.sub(r'<details class="ts gen"><summary>(.*?)</summary>', r'<div class="ts"><div class="tss">\1</div>', s, flags=re.S)
-    s = re.sub(r'<details class="tkg"[^>]*><summary>(.*?)</summary>', r'<div class="tkg"><p class="tkh">\1</p>', s, flags=re.S)
+    # yeni ders düzeni: “Hepsi bir arada” listesi baskıda tekrar olur, yalnız komutlar kalır; boşluklar elle doldurulur
+    s = re.sub(r'<input [^>]*size="(\d+)"[^>]*>', lambda m: '<u class="bs">%s</u>' % ('&nbsp;' * (int(m.group(1)) * 2)), s)
     s = re.sub(r'<details class="card[^"]*"><summary>(.*?)</summary>', r'<div class="card"><p class="cs">\1</p>', s, flags=re.S)
     s = re.sub(r'<details class="kkq[^"]*"><summary>(.*?)</summary>', r'<div class="kkq"><p class="kks">\1</p>', s, flags=re.S)
     s = re.sub(r'<details[^>]*><summary>(.*?)</summary>', r'<div class="kkq"><p class="kks">\1</p>', s, flags=re.S).replace('</details>', '</div>')
@@ -103,7 +101,14 @@ ol.num{margin:2mm 0 3mm 5mm;padding:0}ol.num li{margin-bottom:1mm}
 .odev li{margin-bottom:1mm;break-inside:avoid}
 a{color:inherit;text-decoration:none}
 ''' + KXCSS + '''
-.tkl{margin:4mm 0;font-size:9pt}.tkh{font:700 9pt "DM Sans";margin:3mm 0 1mm;break-after:avoid}.ts{border-top:.4pt solid #d5dde6;padding:1.2mm 0}.ts .tk{display:block}.ts .ta{display:block;color:#445}.ts .tk i{color:#778;font-style:normal}.kx{margin:0 0 4mm;font-size:9pt}.kk{break-inside:auto}.kx pre,.kk pre{font-size:8pt}
+.onc{color:#445}.snr{background:#eef3fa;border-radius:1.5mm;padding:2.5mm 3.5mm .5mm;margin:2mm 0 3mm}.sc dt{font-weight:700;margin-top:2mm;break-after:avoid}.sc dd{margin:0}
+.not{border-left:2pt solid #3478c8;padding-left:3.5mm;margin:3mm 0}.not.dkt{border-color:#d39a36}.not.ara{border-color:#24865d}
+.adim h3>span{display:inline-block;width:5.6mm;height:5.6mm;line-height:5.6mm;text-align:center;border-radius:50%;background:#2a68b2;color:#fff;font-size:9pt;margin-right:2mm}
+.ka{list-style:none;margin:2mm 0 3mm;padding:0}.ka li{display:table;width:100%;table-layout:fixed;border-top:.4pt solid #d5dde6;padding:1.2mm 0;break-inside:avoid}.ka .kc,.ka .ke{display:table-cell;vertical-align:top}.ka .kc{width:46%;padding-right:3mm;font:8.6pt/1.45 "DejaVu Sans Mono",monospace;word-break:break-word}.ka .kc i{font-style:normal;color:#667}.ka .ke p{margin:0 0 1mm}.ke em{font-style:normal;color:#667}
+.ka .y{display:block;break-inside:auto}.ka .y .kc,.ka .y .ke{display:block;width:auto}.ka .y .kc{background:#eef3fa;padding:1mm 2mm;margin-bottom:1.2mm}.kp{margin:0 0 1.5mm;font-size:9pt}.kp dt{float:left;clear:left;min-width:28mm;padding-right:3mm;font:8.4pt/1.6 "DejaVu Sans Mono",monospace;color:#2a68b2}.kp dd{margin:0 0 .6mm 31mm}.kd{font-size:9.2pt}.kd p{margin:0 0 .8mm}
+.tum{border:.6pt solid #c9d6e4;border-radius:1.5mm;padding:0 3mm;margin:2mm 0 4mm;font-size:9pt}.tum .tb{font-weight:700;margin:2mm 0 0;break-after:avoid}.tum .ka{margin:0}
+.bd{border:.6pt solid #1a2230;border-radius:1.5mm;padding:2mm 3mm;margin:2mm 0 3mm;font:8.8pt/1.9 "DejaVu Sans Mono",monospace}.bd ol{list-style:none;margin:0;padding:0}.bd i{font-style:normal;color:#667}.bs{text-decoration:none;border-bottom:.6pt solid #1a2230}
+.kx{margin:0 0 4mm;font-size:9pt}.kk{break-inside:auto}.kx pre,.kk pre{font-size:8pt}
 '''
 def sayfa(govde, ad):
     doc = '<!doctype html><html lang="tr"><meta charset="utf-8"><title>%s</title><meta name="author" content="Atakan Üçler"><style>%s</style><body>%s' % (ad, CSS, govde)
