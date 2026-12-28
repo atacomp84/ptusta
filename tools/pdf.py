@@ -85,6 +85,7 @@ img{max-width:100%}svg{max-width:100%;height:auto}
 .cli pre{margin:0;padding:2mm 2.5mm;font:8.6pt/1.42 "DejaVu Sans Mono",monospace;white-space:pre-wrap;word-break:break-word;background:#f7f9fb}
 pre{white-space:pre-wrap;word-break:break-word;font:8.6pt/1.42 "DejaVu Sans Mono",monospace}
 .tw{margin:2.5mm 0 3.5mm}table{border-collapse:collapse;width:100%;font-size:9.2pt}th,td{border:.5pt solid #c9d6e4;padding:1.2mm 2mm;text-align:left;vertical-align:top}th{background:#e9f0f6;font-weight:700}tr{break-inside:avoid}
+.hdf{border-left:2pt solid #0a7eae;padding:0 0 0 4mm;margin:3mm 0}.hdf ul{margin:0;padding-left:5mm}
 .kkq{border:.6pt dashed #8a97a6;border-radius:1.5mm;padding:1.5mm 2.5mm;margin:2mm 0}.kks{font:700 8.4pt "DM Sans";color:#556;margin-bottom:1mm}
 .card{border:.6pt solid #c9d6e4;border-radius:1.5mm;padding:2mm 3mm;margin:3mm 0}.card .cs{font-weight:700}.card .no{display:inline-block;min-width:8mm;font-weight:700;color:#0a7eae;margin-right:2mm}
 .quiz{border:.6pt solid #c9d6e4;border-radius:1.5mm;padding:2mm 3mm;margin:3mm 0;break-inside:avoid}.quiz .q{margin-bottom:1.2mm}.opt{margin:.4mm 0 .4mm 3mm}

@@ -184,7 +184,7 @@ def toplu(s, seen):
         t = m.group(0)
         if t == '<details': der += 1; continue
         if t == '</details>': der -= 1; continue
-        if m.group(1) or m.group(2): bas = re.sub(r'<[^>]+>', '', m.group(1) or m.group(2)); continue
+        if m.group(1) or m.group(2): bas = re.sub(r'<[^>]+>', '', m.group(1) or m.group(2)).replace('Birlikte yapalım: a', 'A').replace('Birlikte yapalım: i', 'İ'); continue
         if der: ekle.append((m.end(), box(m.group(3), seen, hs=set()))); continue   # katlı çözüm: kutu yerinde
         son = m.end()
         for dev, mode, cmd in parse_pre(m.group(3)):
@@ -370,7 +370,7 @@ def process(D):
 
 CSS = '''/*kx*/
 .kx{margin:-8px 0 22px;border:1px solid var(--line);border-left:3px solid var(--lv);border-radius:10px;background:var(--panel);padding:10px 14px 2px}
-.kx>.kxh{font-weight:700;font-size:13.5px;color:var(--lv);margin:0 0 2px}
+.kx>.kxh{font-weight:700;font-size:13.5px;color:color-mix(in srgb,var(--lv) var(--lvk,100%),#fff);margin:0 0 2px}
 .kr{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
 .kxh+.kr,details.kxm>summary+.kr,details.kxc>div>.kr:first-child{border-top:0}
 .kr>*{min-width:0}
