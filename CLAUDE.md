@@ -50,3 +50,4 @@
 - **Sürüm 75:** öğretmenin Hesabım sayfasında “Artı / eksi kodu” kartı (`pinKart`): kodu belirler, şimdiki koduyla değiştirir.
 - **Sürüm 76 / göç 20 (`2026-12-23b`):** “Kodumu unuttum”: öğretmen giriş şifresiyle kodunu yeniler (`reset_mark_pin(p_pass,p_new)`, `pinForget`). Şifre alanı bilerek `type=text` + disc: tarayıcı kayıtlı şifreyi kendiliğinden doldurup öğrenciye yol açmasın.
 - **Sürüm 78:** 77’de 2.3 için denenen “bina resmi + adım adım ekran” düzeni beğenilmedi, 76’daki hâline geri alındı. Bu düzeni başka derslere uygulama.
+- **Sürüm 79:** ders içindeki küçük başlıklar (“Yeni komut”, “Neden gerekli?”, “Nerede yazılır?”, “Dikkat:” …) her biri kendi renginde etiket olarak görünür. Metin değişmedi: `etiketRenk()` yazıya bakıp `.et.e-*` sınıfı verir; yeni başlık eklenirse `ETK` tablosuna yaz.
