@@ -114,9 +114,13 @@ E('showv6ospfnei', r'[#>]$', r'show ipv6 ospf neighbor', 'show ipv6 ospf neighbo
 E('showv6route', r'[#>]$', r'show ipv6 route(?: (ospf|static|connected))?', 'show ipv6 route',
   lambda m, x: 'IPv6 yönlendirme tablosunu gösterir%s. Harfler IPv4’tekiyle aynı anlamdadır: <code>C</code> doğrudan bağlı ağ, <code>L</code> arayüzün kendi adresi, <code>S</code> statik rota, <code>O</code> OSPF ile öğrenilen ağ.' % (
       (' (yalnızca <code>%s</code> rotaları)' % m.group(1)) if m.group(1) else ''),
+  lambda m, x: 'S   2001:DB8:2::/64 [1/0]\n     via 2001:DB8:12::2        ← elle yazdığın rota; sonraki durak R2' if m.group(1) == 'static' else
   'C   2001:DB8:1::/64 [0/0]\n     via GigabitEthernet0/0, directly connected\nO   2001:DB8:2::/64 [110/65]\n     via FE80::2, Serial0/0/0        ← sonraki durak komşunun fe80 adresidir', None)
 
 GRP = 'GRE tüneli ve IPsec VPN'
+E('seclic', r'\(config\)#', r'license boot module (\S+) technology-package securityk9', 'license boot module c2900 technology-package securityk9',
+  'Router’ın <b>güvenlik paketini</b> açar. 2911 gibi router’larda <code>crypto</code> ile başlayan IPsec komutları bu paket açılmadan kabul edilmez. <code>c2900</code> router ailesinin adıdır, <code>securityk9</code> ise paketin adıdır.',
+  None, 'Sözleşme sorusuna <code>yes</code> yaz. Paket, ayarı kaydedip router’ı yeniden başlatınca açılır; <code>show version</code> çıktısının sonunda <code>security</code> satırında <code>securityk9</code> görünür.', GRP)
 E('tunsrc', r'\(config-if', r'tunnel source (\S+)', 'tunnel source ARAYÜZ',
   'Tünelin <b>bu uçtaki çıkış noktasını</b> belirler: tünele giren paketler <code>$1</code> arayüzünün adresi kaynak gösterilerek internete çıkar. Bu, router’ın internete bakan arayüzüdür.', None, None, GRP)
 E('tundst', r'\(config-if', r'tunnel destination ' + IP, 'tunnel destination IP',
@@ -162,7 +166,7 @@ E('showisakmp', r'[#>]$', r'show crypto isakmp sa', 'show crypto isakmp sa',
   'Tablo boşsa henüz ilginç trafik geçmemiştir: tünel, ilk paket gelince kurulur. Bir iç ağdan diğerine ping at ve yeniden bak (ilk birkaç ping kaybolabilir).')
 E('showcmap', r'[#>]$', r'show crypto map', 'show crypto map',
   'Haritanın içeriğini tek ekranda gösterir: karşı router, şifrelenecek trafiği seçen liste, kullanılan yöntem paketi ve haritanın uygulandığı arayüz. Yazım hatası ararken iki router’ın çıktısını yan yana koyarsın.',
-  'Crypto Map VPMMAP 10 ipsec-isakmp\n        Peer = 200.0.0.1\n        Extended IP access list 110\n        Transform sets={ VPNSET, }\n        Interfaces using crypto map VPMMAP:\n                GigabitEthernet0/0', None)
+  'Crypto Map VPNMAP 10 ipsec-isakmp\n        Peer = 200.0.0.1\n        Extended IP access list 110\n        Transform sets={ VPNSET, }\n        Interfaces using crypto map VPNMAP:\n                GigabitEthernet0/0', None)
 
 GRP = 'ASA güvenlik duvarı'
 E('webvpn', r'\(config', r'webvpn', 'webvpn',

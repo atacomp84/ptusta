@@ -42,7 +42,7 @@ E('swaccvlan', r'\(config-if', r'switchport access vlan (\d+)', 'switchport acce
   ('Kontrol', '$D# show vlan brief\n$1   MUHASEBE          active    Fa0/1, Fa0/2'),
   'VLAN $1 switch’te yoksa switch onu kendisi oluşturur ve <code>% Access VLAN does not exist. Creating vlan $1</code> der. Hata değildir ama VLAN adsız kalır.')
 E('swporttrunkenc', r'\(config-if', r'switchport trunk encapsulation dot1q', 'switchport trunk encapsulation dot1q',
-  'Trunk hattında VLAN etiketleme yöntemini <b>802.1Q</b> olarak sabitler. Katman 3 switch’lerde (3560, 3650) iki yöntem bulunduğu için port “hangisini kullanayım?” kararsızlığında bekler; bu komut olmadan <code>switchport mode trunk</code> kabul edilmez. 2960 gibi Katman 2 switch’ler yalnızca 802.1Q bildiği için onlarda bu komut yoktur.',
+  'Trunk hattında VLAN etiketleme yöntemini <b>802.1Q</b> olarak sabitler. Bazı Katman 3 switch’lerde (ör. 3560) iki yöntem bulunduğu için port “hangisini kullanayım?” kararsızlığında bekler; bu komut olmadan <code>switchport mode trunk</code> kabul edilmez. 2960 gibi Katman 2 switch’ler yalnızca 802.1Q bildiği için onlarda bu komut yoktur.',
   ('Bu komutu atlarsan', '$D(config-if)# switchport mode trunk\nCommand rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.'), None)
 E('swtrunk', r'\(config-if', r'switchport mode trunk', 'switchport mode trunk',
   'Portu <b>trunk</b> yapar: tek kablodan <b>birden çok VLAN’ın</b> trafiği geçer. Switch her çerçeveye “ben VLAN 10’danım” diyen küçük bir etiket (802.1Q) ekler, karşı uç etikete bakıp çerçeveyi doğru VLAN’a verir. Switch–switch ve switch–router arasındaki hatlar trunk olur.',
@@ -72,11 +72,11 @@ E('noswitchport', r'\(config-if', r'no switchport', 'no switchport',
 E('showintsw', r'[#>]$', r'(?:show|sh) interfaces? ' + IFN + ' switchport', 'show interfaces fa0/1 switchport',
   '<code>$1</code> portunun <b>VLAN ve trunk ayarlarını</b> gösterir: sen ne yazdın (<code>Administrative Mode</code>), port şu an gerçekte ne durumda (<code>Operational Mode</code>), hangi VLAN’da ve native VLAN’ı ne.',
   'Name: Fa0/1\nSwitchport: Enabled\nAdministrative Mode: static access\nOperational Mode: static access\nAccess Mode VLAN: 10 (MUHASEBE)\nTrunking Native Mode VLAN: 1 (default)',
-  'İlk iki satır farklıysa (ör. yazılan <code>dynamic auto</code>, çalışan <code>static access</code>) pazarlık beklediğin gibi sonuçlanmamıştır.')
+  '<code>Administrative Mode</code> ile <code>Operational Mode</code> satırları farklıysa (ör. yazılan <code>dynamic auto</code>, çalışan <code>static access</code>) pazarlık beklediğin gibi sonuçlanmamıştır.')
 E('showtrunk', r'[#>]$', r'(?:show|sh) interfaces? trunk', 'show interfaces trunk',
   'Switch’teki <b>trunk portlarını</b> ve her birinden hangi VLAN’ların geçtiğini gösterir. Çıktı dört bölümdür: portun modu ve native VLAN’ı; izin verilen VLAN’lar; switch’te var olan ve açık VLAN’lar; gerçekten iletilenler.',
-  'Port      Mode     Encapsulation  Status      Native vlan\nGig0/1    on       802.1q         trunking    99\n\nPort      Vlans allowed on trunk\nGig0/1    10,20,99',
-  'Komut hiçbir şey göstermiyorsa switch’te çalışan trunk yoktur: port kapalı, karşı uç access ya da kablo takılı değildir.')
+  'Port      Mode     Encapsulation  Status      Native vlan\nGig0/1    on       802.1q         trunking    1\n\nPort      Vlans allowed on trunk\nGig0/1    1-1005\n\nPort      Vlans allowed and active in management domain\nGig0/1    1,10,20',
+  'Komut hiçbir şey göstermiyorsa bu switch’te çalışan trunk yoktur: port trunk yapılmamıştır, kapalıdır ya da kablo takılı değildir. Karşı ucu da ayrıca kontrol et.')
 E('subenc', r'\(config-subif\)#', r'encapsulation dot1q (\d+)(?: native)?', 'encapsulation dot1q N',
   'Bu alt arayüze “<b>VLAN $1 etiketli çerçeveler sana aittir</b>” der. Switch’ten trunk ile gelen çerçevelerin üzerinde VLAN numarası yazar; router etikete bakar ve VLAN $1 olanları bu alt arayüze verir, cevabı da aynı etiketle geri yollar. <code>dot1q</code>, 802.1Q etiketleme standardının kısa adıdır.',
   None, 'Bu komut <code>ip address</code>’ten <b>önce</b> yazılmalıdır; sırayı karıştırırsan router IP’yi kabul etmez. Numara, switch’teki VLAN numarasıyla aynı olmalıdır.')
@@ -106,12 +106,12 @@ E('showvtp', r'[#>]$', r'show vtp status', 'show vtp status',
 GRP = 'STP (Spanning Tree)'
 E('showstpsum', r'[#>]$', r'show spanning-tree summary', 'show spanning-tree summary',
   'STP’nin genel ayarlarını ve port durumlarının sayısını özetler: hangi STP türü çalışıyor (<code>pvst</code> ya da <code>rapid-pvst</code>), bu switch hangi VLAN’larda kök, PortFast ve BPDU Guard varsayılanda açık mı, kaç port iletimde (<code>Forwarding</code>), kaçı engelli (<code>Blocking</code>).',
-  'Switch is in rapid-pvst mode\nRoot bridge for: VLAN0001\nName          Blocking Listening Learning Forwarding STP Active\nVLAN0001             0         0        0          3          3', None, GRP)
+  'Switch is in pvst mode\nRoot bridge for: VLAN0001\nName          Blocking Listening Learning Forwarding STP Active\nVLAN0001             0         0        0          3          3', None, GRP)
 E('showstp', r'[#>]$', r'show spanning-tree(?: vlan (\d+))?', 'show spanning-tree [vlan N]',
   lambda m, x: 'STP’nin döngüyü önlemek için <b>hangi portu açık bırakıp hangisini kapattığını</b> gösterir%s. Üstte iki kimlik vardır: <code>Root ID</code> (ağın seçilmiş kök switch’i) ve <code>Bridge ID</code> (bu switch’in kendisi). Altta her port için rol ve durum yazar.' % (
       (' (yalnızca VLAN %s için)' % m.group(1)) if m.group(1) else ''),
-  'VLAN0001\n  Root ID    Priority    24577\n             Address     0001.C7A4.2B10\n             This bridge is the root          ← kök bu switch ise yazar\n  Bridge ID  Priority    24577  (priority 24576 sys-id-ext 1)\n\nInterface        Role Sts Cost      Prio.Nbr Type\nGi0/1            Desg FWD 4         128.25   P2p\nGi0/2            Altn BLK 4         128.26   P2p    ← döngüyü kesen port',
-  '<code>Root</code> = köke giden en iyi port, <code>Desg</code> = aşağıya hizmet veren port, <code>Altn</code> + <code>BLK</code> = yedekte bekleyen kapalı port. <code>BLK</code> arıza değildir; STP’nin işini yaptığını gösterir.')
+  'VLAN0001\n  Root ID    Priority    24577\n             Address     0001.C7A4.2B10\n             Cost        4                    ← kök başka bir switch; ona uzaklık\n  Bridge ID  Priority    32769  (priority 32768 sys-id-ext 1)\n\nInterface        Role Sts Cost      Prio.Nbr Type\nGi0/1            Root FWD 4         128.25   P2p    ← köke giden port\nGi0/2            Altn BLK 4         128.26   P2p    ← döngüyü kesen port',
+  '<code>Root</code> = köke giden en iyi port, <code>Desg</code> = aşağıya hizmet veren port, <code>Altn</code> + <code>BLK</code> = yedekte bekleyen kapalı port. <code>BLK</code> arıza değildir; STP’nin işini yaptığını gösterir. Kök switch’in kendisinde <code>This bridge is the root</code> satırı çıkar ve bütün portları <code>Desg FWD</code> olur.')
 E('stpprio', r'\(config\)#', r'spanning-tree vlan (\d+) priority (\d+)', 'spanning-tree vlan N priority SAYI',
   'Bu switch’in VLAN $1 için STP önceliğini <b>$2</b> yapar. Kök switch seçiminde <b>en düşük</b> öncelik kazanır; varsayılan 32768’dir. Önceliği düşürerek “kök sen ol” demiş olursun; aksi halde kök, MAC adresi en küçük olan (genellikle en eski) switch olur.',
   None, 'Değer 4096’nın katı olmalıdır (0, 4096, 8192 …). Başka bir sayı yazarsan switch izin verilen değerleri listeleyip reddeder.')
@@ -144,7 +144,10 @@ E('chgroup', r'\(config-if', r'channel-group (\d+) mode (active|passive|desirabl
           'desirable': 'Cisco’ya özgü PAgP protokolüyle demeti kendisi teklif eder. Karşı uç <code>desirable</code> ya da <code>auto</code> olmalıdır.',
           'auto': 'PAgP ile teklif bekler, kendisi başlatmaz. Karşı uç <code>desirable</code> olmalıdır; iki uç da auto ise demet kurulmaz.',
           'on': 'hiç pazarlık yapmadan demeti zorla açar. Karşı uç da <code>on</code> olmalıdır.'}[m.group(2).lower()]),
-  ('Kontrol', '$D# show etherchannel summary\nGroup  Port-channel  Protocol    Ports\n1      Po1(SU)       LACP        Fa0/1(P) Fa0/2(P)'),
+  lambda m, x: ('Kontrol', '$D# show etherchannel summary\nGroup  Port-channel  Protocol    Ports\n' + (
+      '%s      Po%s(SU)       PAgP        Fa0/3(P) Fa0/4(P)' if m.group(2).lower() in ('desirable', 'auto') else
+      '%s      Po%s(SU)       -           Fa0/1(P) Fa0/2(P)' if m.group(2).lower() == 'on' else
+      '%s      Po%s(SU)       LACP        Fa0/1(P) Fa0/2(P)') % (m.group(1), m.group(1))),
   'İki uç aynı protokolü konuşmalıdır: bir uç LACP (active/passive), diğeri PAgP (desirable/auto) ise demet kurulmaz. Demete girecek portların hızı, duplex’i ve VLAN/trunk ayarı aynı olmalıdır.', GRP)
 E('showethlb', r'[#>]$', r'show etherchannel load-balance', 'show etherchannel load-balance',
   'Demetteki trafiğin kablolara <b>neye göre</b> dağıtıldığını gösterir (kaynak MAC, hedef MAC, kaynak + hedef IP …). Aynı iki uç arasındaki konuşma hep aynı kablodan gider; farklı konuşmalar farklı kablolara düşer.',

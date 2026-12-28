@@ -46,7 +46,7 @@ E('noautosum', r'\(config-router\)#', r'no auto-summary', 'no auto-summary',
   'RIP sürüm 2 ve EIGRP’de alt ağ kullanıyorsan bu satırı alışkanlık edin.')
 E('ripnet', r'\(config-router\)#', r'network ' + IP, 'network AĞ  (RIP)',
   'RIP’e iki şey söyler: “adresi <code>$1</code> ağında olan arayüzlerimde RIP konuş” ve “bu ağı komşularıma duyur.” Router’a <b>doğrudan bağlı</b> her ağ için bir satır yazılır; uzak ağlar yazılmaz, onları RIP kendisi öğrenir. RIP’te maske yazılmaz; ağ, sınıfının sınırıyla yazılır (10.x.x.x için <code>10.0.0.0</code>).',
-  ('Kontrol', '$D# show ip route rip\nR    192.168.2.0/24 [120/1] via 10.0.0.2, 00:00:14, GigabitEthernet0/1'),
+  ('Kontrol', '$D# show ip route rip\nR    192.168.2.0/24 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1'),
   'Arayüzün IP adresini değil, ağ adresini yaz. Bir ağı unutursan o ağ komşulara duyurulmaz ve ona kimse ulaşamaz.')
 
 GRP = 'OSPF'
@@ -73,14 +73,14 @@ E('showospfint', r'[#>]$', r'show ip ospf interface ' + IFN, 'show ip ospf inter
   'GigabitEthernet0/0 is up, line protocol is up\n  Internet address is 10.0.0.1/24, Area 0\n  Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1\n  State DR, Priority 255\n  Timer intervals configured, Hello 10, Dead 40', 'İki komşunun <code>Hello</code> ve <code>Dead</code> süreleri farklıysa komşuluk kurulmaz; iki tarafta bu satırı karşılaştır.')
 E('showipprot', r'[#>]$', r'show ip protocols', 'show ip protocols',
   'Router’da <b>hangi yönlendirme protokollerinin çalıştığını</b> ve ayarlarını özetler: protokolün adı ve numarası, router-id, <code>network</code> ile dahil edilen ağlar, pasif arayüzler ve bilgi alınan komşular. “network satırlarını doğru yazmış mıyım?” sorusunu tek ekranda cevaplar.',
-  'Routing Protocol is "ospf 1"\n  Router ID 1.1.1.1\n  Routing for Networks:\n    192.168.1.0 0.0.0.255 area 0\n    10.0.12.0 0.0.0.3 area 0\n  Passive Interface(s):\n    GigabitEthernet0/0', None)
+  'Routing Protocol is "ospf 1"\n  Router ID 1.1.1.1\n  Routing for Networks:\n    192.168.1.0 0.0.0.255 area 0\n    10.0.12.0 0.0.0.3 area 0', None)
 E('ospfprio', r'\(config-if', r'ip ospf priority (\d+)', 'ip ospf priority N',
   lambda m, x: 'Bu arayüzün <b>DR seçimindeki önceliğini</b> %s yapar. Aynı switch’e bağlı birkaç OSPF router’ı varsa aralarından bir “sözcü” (DR) ve bir yedek (BDR) seçilir; önceliği <b>en yüksek</b> olan kazanır (0–255, varsayılan 1).%s' % (
       m.group(1), ' <code>0</code>, “ben asla DR olmam” demektir.' if m.group(1) == '0' else ''),
   None, 'Seçim bir kez yapılır ve kendiliğinden yenilenmez: önceliği değiştirdikten sonra <code>clear ip ospf process</code> ile seçimi yeniden yaptırmalısın.')
 E('ospfcost', r'\(config-if', r'ip ospf cost (\d+)', 'ip ospf cost N',
   'Bu arayüzden çıkmanın OSPF <b>maliyetini</b> elle $1 yapar. OSPF hedefe giden yollardaki maliyetleri toplar ve toplamı en küçük olanı seçer; normalde maliyeti hat hızından kendisi hesaplar. Maliyeti büyüterek “bu hattı ancak mecbur kalırsan kullan” demiş olursun.',
-  ('Kontrol', '$D# show ip route ospf\nO    192.168.3.0/24 [110/51] via 10.0.0.2      ← 51: yolun toplam maliyeti'), None)
+  ('Kontrol', 'R2# show ip route ospf\nO    192.168.1.0/24 [110/51] via 10.0.0.1      ← 51: yolun toplam maliyeti'), None)
 E('ospfhello', r'\(config-if', r'ip ospf hello-interval (\d+)', 'ip ospf hello-interval SANİYE',
   'Bu arayüzden <b>hello</b> (“buradayım”) mesajının kaç saniyede bir gönderileceğini $1 saniye yapar (Ethernet’te varsayılan 10). Dead süresi kendiliğinden bunun dört katı olur. Süre kısaldıkça kopan komşu daha çabuk fark edilir.',
   None, 'Hattın iki ucunda aynı değer olmalıdır. Yalnızca bir uçta değiştirirsen komşuluk düşer ve konsola <code>%OSPF-5-ADJCHG … Dead timer expired</code> yazılır.')
@@ -105,7 +105,7 @@ E('showeigrpnei', r'[#>]$', r'show ip eigrp neighbors', 'show ip eigrp neighbors
   'IP-EIGRP neighbors for process 100\nH   Address         Interface      Hold Uptime    SRTT   RTO   Q   Seq\n0   10.0.12.2       Gig0/1         12   00:03:41  40     1000  0   7', None)
 E('showeigrptopo', r'[#>]$', r'show ip eigrp topology', 'show ip eigrp topology',
   'EIGRP’nin bildiği <b>bütün yolları</b> gösterir; yalnızca seçilen en iyi yolu değil, hazırda beklettiği yedekleri de. En iyi yol <i>successor</i>, şartı sağlayan yedek <i>feasible successor</i> adını alır. EIGRP’yi hızlı yapan budur: asıl yol kopunca yedek hesap yapmadan anında devreye girer.',
-  'P 192.168.3.0/24, 1 successors, FD is 3072\n         via 10.0.13.2 (3072/2816), GigabitEthernet0/2      ← seçilen yol\n         via 10.0.12.2 (3328/3072), GigabitEthernet0/1      ← yedek\n\nP = Passive: yol sağlam, hesap bitmiş (iyi durum budur)\n(3072/2816) = benim toplam maliyetim / komşunun bildirdiği maliyet',
+  'P 192.168.3.0/24, 1 successors, FD is 3328\n         via 10.0.12.2 (3328/3072), GigabitEthernet0/1      ← seçilen yol\n         via 10.0.13.2 (2560512/2816), GigabitEthernet0/2   ← yedek\n\nP = Passive: yol sağlam, hesap bitmiş (iyi durum budur)\n(3328/3072) = benim toplam maliyetim / komşunun bildirdiği maliyet\nYedek sayılma şartı: komşunun bildirdiği maliyet, FD’den küçük olmalı (2816 < 3328)',
   '<code>A</code> (Active) görürsen router o ağ için hâlâ yol arıyordur; uzun sürüyorsa bir sorun vardır.')
 
 GRP = 'BGP'
@@ -252,7 +252,8 @@ E('aclseq', r'\(config-(?:ext|std)-nacl\)#', r'(\d+) (permit|deny) (.+)', 'SIRA 
   None, 'Satırlar 10, 20, 30 diye numaralanır; aradaki boşluklar araya ekleme içindir. Bir satırı silmek için listenin içinde <code>no NUMARA</code> yazılır.')
 E('showipint', r'[#>]$', r'show ip interface ' + IFN, 'show ip interface ARAYÜZ',
   '<code>$1</code> arayüzünün IP ile ilgili bütün ayarlarını gösterir. ACL çalışırken aranan iki satır şunlardır: bu arayüze giriş ve çıkış yönünde hangi liste bağlı.',
-  'GigabitEthernet0/1 is up, line protocol is up\n  Internet address is 10.0.0.1/30\n  Outgoing access list is 100\n  Inbound  access list is not set', None)
+  lambda m, x: ('GigabitEthernet0/0 is up, line protocol is up\n  Internet address is 192.168.1.1/24\n  Outgoing access list is not set\n  Inbound  access list is 100' if m.group(1).lower().endswith('0/0') else
+                'GigabitEthernet0/1 is up, line protocol is up\n  Internet address is 10.0.0.1/24\n  Outgoing access list is 10\n  Inbound  access list is not set'), None)
 
 GRP = 'NAT ve PAT'
 E('natin', r'\(config-(?:sub)?if', r'ip nat inside', 'ip nat inside',

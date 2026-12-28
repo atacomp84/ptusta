@@ -248,8 +248,8 @@ E('showinttun', r'[#>]$', r'(?:show|sh) interfaces? (tunnel\s?\d+)', 'show inter
 # ───────────────────────── PC komutları ─────────────────────────
 GRP = 'Bilgisayarın Komut İstemi (Command Prompt)'
 E('ping', r'>$|#$', r'ping ' + IP + r'(?: source ' + IP + ')?', 'ping IP',
-  lambda m, x: '<code>%s</code> adresine dört küçük “orada mısın?” paketi (ICMP Echo) yollar ve cevap bekler. Ağda iki cihazın birbirine ulaşıp ulaşmadığını sınamanın temel yoludur.%s' % (
-      m.group(1),
+  lambda m, x: '<code>%s</code> adresine %s küçük “orada mısın?” paketi (ICMP Echo) yollar ve cevap bekler. Ağda iki cihazın birbirine ulaşıp ulaşmadığını sınamanın temel yoludur.%s' % (
+      m.group(1), 'beş' if x['mode'] == '#' else 'dört',
       (' <code>source %s</code> eki, paketin router’ın <b>o adresinden</b> çıkmış gibi gönderilmesini sağlar; böylece “iç ağdaki bir bilgisayar” gibi sınama yaparsın (VPN ve NAT testlerinde şarttır).' % m.group(2)) if m.group(2) else
       (' Router’da cevaplar ünlem ve noktayla gösterilir: <code>!</code> = cevap geldi, <code>.</code> = gelmedi.' if x['mode'] == '#' else '')),
   lambda m, x: ('Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to %s, timeout is 2 seconds:\n.!!!!\nSuccess rate is 80 percent (4/5)' % m.group(1)) if x['mode'] == '#' else

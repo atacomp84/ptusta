@@ -29,6 +29,10 @@ SINAVK = {L['n']: re.findall(r'<b>Cevap: ([A-D])</b>', L['exam']) for L in D['le
 def temiz(s, cevap=True):
     s = re.sub(r'ptico:([\w-]+)', lambda m: ICO.get(m.group(1), ''), s)
     s = re.sub(r'<details class="kxm[^"]*">.*?</details>', '', s, flags=re.S)       # daha önce öğretilmiş komutların katlı açıklaması: baskıda yok
+    # toplu komut listesi: bilinen komutta yalnızca satır, yeni komutta satır + kart
+    s = re.sub(r'<details class="ts"><summary>(.*?)</summary>.*?</details>', r'<div class="ts">\1</div>', s, flags=re.S)
+    s = re.sub(r'<details class="ts gen"><summary>(.*?)</summary>', r'<div class="ts"><div class="tss">\1</div>', s, flags=re.S)
+    s = re.sub(r'<details class="tkg"[^>]*><summary>(.*?)</summary>', r'<div class="tkg"><p class="tkh">\1</p>', s, flags=re.S)
     s = re.sub(r'<details class="card[^"]*"><summary>(.*?)</summary>', r'<div class="card"><p class="cs">\1</p>', s, flags=re.S)
     s = re.sub(r'<details class="kkq[^"]*"><summary>(.*?)</summary>', r'<div class="kkq"><p class="kks">\1</p>', s, flags=re.S)
     s = re.sub(r'<details[^>]*><summary>(.*?)</summary>', r'<div class="kkq"><p class="kks">\1</p>', s, flags=re.S).replace('</details>', '</div>')
@@ -98,7 +102,7 @@ ol.num{margin:2mm 0 3mm 5mm;padding:0}ol.num li{margin-bottom:1mm}
 .odev li{margin-bottom:1mm;break-inside:avoid}
 a{color:inherit;text-decoration:none}
 ''' + KXCSS + '''
-.kx{margin:0 0 4mm;font-size:9pt}.kk{break-inside:auto}.kx pre,.kk pre{font-size:8pt}
+.tkl{margin:4mm 0;font-size:9pt}.tkh{font:700 9pt "DM Sans";margin:3mm 0 1mm;break-after:avoid}.ts{border-top:.4pt solid #d5dde6;padding:1.2mm 0}.ts .tk{display:block}.ts .ta{display:block;color:#445}.ts .tk i{color:#778;font-style:normal}.kx{margin:0 0 4mm;font-size:9pt}.kk{break-inside:auto}.kx pre,.kk pre{font-size:8pt}
 '''
 def sayfa(govde, ad):
     doc = '<!doctype html><html lang="tr"><meta charset="utf-8"><title>%s</title><meta name="author" content="Atakan Üçler"><style>%s</style><body>%s' % (ad, CSS, govde)
