@@ -110,7 +110,7 @@ E('showv6nei', r'[#>]$', r'show ipv6 neighbors', 'show ipv6 neighbors',
   'IPv6 Address                              Age Link-layer Addr State Interface\n2001:DB8:1::10                              0 0060.5C12.3A01  REACH Gig0/0', None)
 E('showv6ospfnei', r'[#>]$', r'show ipv6 ospf neighbor', 'show ipv6 ospf neighbor',
   'IPv6 OSPF (OSPFv3) komşularını listeler. Okuması IPv4’tekiyle aynıdır: komşu <code>Neighbor ID</code> sütununda router-id’siyle görünür ve durumun <code>FULL</code> olması gerekir.',
-  'Neighbor ID     Pri   State           Dead Time   Interface ID    Interface\n2.2.2.2           1   FULL/  -        00:00:36    3               Serial0/0/0', None)
+  'Neighbor ID     Pri   State           Dead Time   Interface ID    Interface\n2.2.2.2           1   FULL/DR         00:00:36    2               GigabitEthernet0/1', None)
 E('showv6route', r'[#>]$', r'show ipv6 route(?: (ospf|static|connected))?', 'show ipv6 route',
   lambda m, x: 'IPv6 yönlendirme tablosunu gösterir%s. Harfler IPv4’tekiyle aynı anlamdadır: <code>C</code> doğrudan bağlı ağ, <code>L</code> arayüzün kendi adresi, <code>S</code> statik rota, <code>O</code> OSPF ile öğrenilen ağ.' % (
       (' (yalnızca <code>%s</code> rotaları)' % m.group(1)) if m.group(1) else ''),

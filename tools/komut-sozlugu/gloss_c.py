@@ -263,7 +263,7 @@ E('natout', r'\(config-(?:sub)?if', r'ip nat outside', 'ip nat outside',
   'Bu arayüzü NAT için <b>dış taraf</b> olarak işaretler: internete (servis sağlayıcıya) bakan arayüzdür. İçeriden gelen paketlerin kaynak adresi bu arayüzden çıkarken değiştirilir.', None, None)
 E('natpat', r'\(config\)#', r'ip nat inside source list (\S+) interface ' + IFN + ' overload', 'ip nat inside source list ACL interface ARAYÜZ overload',
   'PAT’ı (evdeki modemin yaptığı işi) kurar. Parça parça okunuşu: <code>inside source</code> = içeriden gelen paketlerin <b>kaynak</b> adresini değiştir; <code>list $1</code> = kimlerin çevrileceğini $1 numaralı erişim listesi söyler; <code>interface $2</code> = yeni adres olarak $2 arayüzünün adresini kullan; <code>overload</code> = <b>bütün bilgisayarlar o tek adresi paylaşsın</b>, router onları port numaralarıyla ayırt etsin.',
-  ('Kontrol (içeriden dışarı ping at, sonra)', '$D# show ip nat translations\nPro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.2:1       192.168.1.10:1     200.0.0.1:1        200.0.0.1:1\nicmp 200.0.0.2:2       192.168.1.11:2     200.0.0.1:2        200.0.0.1:2'),
+  ('Kontrol (içeriden dışarı ping at, sonra)', '$D# show ip nat translations\nPro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.1:1       192.168.1.10:1     8.8.8.8:1          8.8.8.8:1\nicmp 200.0.0.1:2       192.168.1.11:2     8.8.8.8:2          8.8.8.8:2'),
   '<code>overload</code> yazılmazsa yalnızca bir bilgisayar çıkabilir. Buradaki erişim listesi trafiği engellemez; yalnızca “kimi çevireyim?” sorusunu cevaplar.')
 E('natpool', r'\(config\)#', r'ip nat pool (\S+) ' + IP + ' ' + IP + ' netmask ' + IP, 'ip nat pool AD İLK SON netmask MASKE',
   '<code>$1</code> adında bir <b>genel adres havuzu</b> tanımlar: <code>$2</code> ile <code>$3</code> arasındaki adresler. İçerideki bilgisayarlar dışarı çıkarken bu havuzdan sırayla bir adres ödünç alır. <code>netmask</code>, bu adreslerin ait olduğu ağın maskesidir.', None,
@@ -284,7 +284,7 @@ E('nonat', r'\(config\)#', r'no ip nat inside source (.+)', 'no ip nat inside so
   'Kural o an kullanılıyorsa router <code>%Dynamic mapping in use, cannot remove</code> der. Önce <code>#</code> modunda <code>clear ip nat translation *</code> yazıp tabloyu boşalt.')
 E('shownattr', r'[#>]$', r'show ip nat translations', 'show ip nat translations',
   'Router’ın o anda tuttuğu <b>adres çeviri tablosunu</b> gösterir: hangi iç adres, dışarıya hangi adresle çıktı. NAT çalışıyor mu sorusunun kanıtıdır.',
-  'Pro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.2:1       192.168.1.10:1     200.0.0.1:1        200.0.0.1:1\n\nInside local  : bilgisayarın gerçek (özel) adresi\nInside global : dışarıya çıkarken büründüğü (genel) adres\nOutside …     : konuştuğu karşı taraf',
+  'Pro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.1:1       192.168.1.10:1     8.8.8.8:1          8.8.8.8:1\n\nInside local  : bilgisayarın gerçek (özel) adresi\nInside global : dışarıya çıkarken büründüğü (genel) adres\nOutside …     : konuştuğu karşı taraf',
   'Tablo boşsa henüz çevrilecek trafik geçmemiştir; içeriden dışarıya bir ping at ve hemen bak, kayıtlar kısa sürede silinir.')
 E('shownatst', r'[#>]$', r'show ip nat statistics', 'show ip nat statistics',
   'NAT’ın özetini verir: kaç çeviri var, hangi arayüz iç, hangisi dış işaretli, kaç paket çevrildi (<code>Hits</code>) ve çevrilemedi (<code>Misses</code>), havuzda kaç adres kullanılıyor.',

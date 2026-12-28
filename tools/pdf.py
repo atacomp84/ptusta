@@ -28,6 +28,8 @@ SINAVK = {L['n']: re.findall(r'<b>Cevap: ([A-D])</b>', L['exam']) for L in D['le
 
 def temiz(s, cevap=True):
     s = re.sub(r'ptico:([\w-]+)', lambda m: ICO.get(m.group(1), ''), s)
+    # WeasyPrint paint-order bilmez, beyaz kontur yazıyı örter: önce konturlu, üstüne kontursuz yazı
+    s = re.sub(r'(<text [^>]*?)( paint-order="stroke"[^>]*)(>.*?</text>)', r'\1\2\3\1\3', s, flags=re.S)
     s = re.sub(r'<details class="kxm[^"]*">.*?</details>', '', s, flags=re.S)       # daha önce öğretilmiş komutların katlı açıklaması: baskıda yok
     # yeni ders düzeni: “Hepsi bir arada” listesi baskıda tekrar olur, yalnız komutlar kalır; boşluklar elle doldurulur
     s = re.sub(r'<input [^>]*size="(\d+)"[^>]*>', lambda m: '<u class="bs">%s</u>' % ('&nbsp;' * (int(m.group(1)) * 2)), s)
