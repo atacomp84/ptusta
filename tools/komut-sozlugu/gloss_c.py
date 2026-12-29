@@ -28,16 +28,16 @@ E('iproute', r'\(config\)#', r'ip route ' + IP + ' ' + IP + ' ' + IP + r'(?: (\d
   lambda m, x: ('Kontrol', '$D# show ip route\n%s' % (
       'S*   0.0.0.0/0 [1/0] via %s\nGateway of last resort is %s to network 0.0.0.0' % (m.group(3), m.group(3)) if m.group(1) == '0.0.0.0'
       else 'S    %s/%d [%s/0] via %s' % (m.group(1), plen(m.group(2)), m.group(4) or '1', m.group(3)))) if not m.group(4) else None,
-  'Rota tek yönlüdür: gidiş yolunu sen yazdın, <b>dönüş yolunu karşı router’a da yazmalısın</b>; yoksa ping gider, cevap dönemez. Sonraki durak adresine ulaşılamıyorsa (arayüz kapalıysa) rota tabloya hiç girmez.', GRP)
+  'Rota tek yönlüdür: gidiş yolu burada yazıldı, <b>dönüş yolu karşı router’a da yazılmalıdır</b>; yoksa ping gider, cevap dönemez. Sonraki durak adresine ulaşılamıyorsa (arayüz kapalıysa) rota tabloya hiç girmez.', GRP)
 E('showiproute', r'[#>]$', r'(?:show|sh) ip route(?: (ospf|rip|eigrp|bgp|static|connected))?', 'show ip route',
   lambda m, x: 'Router’ın <b>yönlendirme tablosunu</b> gösterir%s: bildiği her ağ ve o ağa hangi yoldan gideceği. Router bir paketi iletirken yalnızca bu tabloya bakar; hedef ağ burada yoksa paketi atar. Her satırın başındaki harf, yolun nereden öğrenildiğini söyler.' % (
       (' (yalnızca <code>%s</code> ile öğrenilenleri)' % m.group(1)) if m.group(1) else ''),
   'C    192.168.1.0/24 is directly connected, GigabitEthernet0/0\nS    192.168.2.0/24 [1/0] via 10.0.0.2\nO    192.168.3.0/24 [110/2] via 10.0.0.2, 00:01:12, GigabitEthernet0/1\n\nC = doğrudan bağlı   L = arayüzün kendi adresi   S = statik (elle)   S* = varsayılan rota\nR = RIP   O = OSPF   D = EIGRP   B = BGP\n[110/2] → 110: yönetimsel uzaklık (kaynağın güven puanı), 2: metrik (yolun maliyeti)',
-  'Beklediğin ağ tabloda yoksa sorun rotadadır; varsa ama ping geçmiyorsa sorun dönüş yolunda ya da hedef cihazdadır.')
+  'Beklenen ağ tabloda yoksa sorun rotadadır; varsa ama ping geçmiyorsa sorun dönüş yolunda ya da hedef cihazdadır.')
 
 GRP = 'RIP'
 E('routerrip', r'\(config', r'router rip', 'router rip',
-  'RIP yönlendirme protokolünü başlatır ve ayar moduna girer; satır başı <code>(config-router)#</code> olur. Dinamik yönlendirmede rotaları sen yazmazsın: router’lar bildikleri ağları komşularına anlatır, tablo kendiliğinden dolar. RIP en basitidir; “en az router’dan geçen yol en iyisidir” der.', None, None, GRP)
+  'RIP yönlendirme protokolünü başlatır ve ayar moduna girer; satır başı <code>(config-router)#</code> olur. Dinamik yönlendirmede rotalar elle yazılmaz: router’lar bildikleri ağları komşularına anlatır, tablo kendiliğinden dolar. RIP en basitidir; “en az router’dan geçen yol en iyisidir” der.', None, None, GRP)
 E('ripver', r'\(config-router\)#', r'version (\d)', 'version 2',
   'RIP’in <b>$1. sürümünü</b> kullandırır. Sürüm 1 duyurularında maske göndermez, bu yüzden alt ağlara bölünmüş (subnetting yapılmış) ağlarda yanlış çalışır. Sürüm 2 maskeyi de gönderir; her zaman 2 seçilir.', None,
   'Komşu router’lar aynı sürümde olmalıdır; biri 1, diğeri 2 ise birbirlerinin duyurusunu anlamazlar.')
@@ -47,7 +47,7 @@ E('noautosum', r'\(config-router\)#', r'no auto-summary', 'no auto-summary',
 E('ripnet', r'\(config-router\)#', r'network ' + IP, 'network AĞ  (RIP)',
   'RIP’e iki şey söyler: “adresi <code>$1</code> ağında olan arayüzlerimde RIP konuş” ve “bu ağı komşularıma duyur.” Router’a <b>doğrudan bağlı</b> her ağ için bir satır yazılır; uzak ağlar yazılmaz, onları RIP kendisi öğrenir. RIP’te maske yazılmaz; ağ, sınıfının sınırıyla yazılır (10.x.x.x için <code>10.0.0.0</code>).',
   ('Kontrol', '$D# show ip route rip\nR    192.168.2.0/24 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1'),
-  'Arayüzün IP adresini değil, ağ adresini yaz. Bir ağı unutursan o ağ komşulara duyurulmaz ve ona kimse ulaşamaz.')
+  'Arayüzün IP adresi değil, ağ adresi yazılır. Unutulan ağ komşulara duyurulmaz ve ona kimse ulaşamaz.')
 
 GRP = 'OSPF'
 E('routerospf', r'\(config', r'router ospf (\d+)', 'router ospf SÜREÇ-NO',
@@ -67,29 +67,29 @@ E('passive', r'\(config-router\)#', r'passive-interface ' + IFN, 'passive-interf
 E('showospfnei', r'[#>]$', r'show ip ospf neighbor', 'show ip ospf neighbor',
   'Bu router’ın OSPF ile <b>komşu olduğu router’ları</b> listeler. OSPF çalışmıyorsa ilk bakılan yerdir: komşu yoksa rota da yoktur.',
   'Neighbor ID     Pri   State           Dead Time   Address         Interface\n2.2.2.2           1   FULL/DR         00:00:33    10.0.12.2       GigabitEthernet0/1\n\nNeighbor ID : komşunun router-id’si\nState FULL  : haritalar eşitlendi, komşuluk tamam\n/DR /BDR /DROTHER : komşunun o hattaki rolü\nDead Time   : bu süre içinde hello gelmezse komşu ölü sayılır',
-  'Liste boşsa ya da durum <code>FULL</code> değilse sırayla bak: iki uç birbirine ping atıyor mu, <code>network</code> satırı doğru mu, alan numarası aynı mı, arayüz passive mi, hello süreleri aynı mı.')
+  'Liste boşsa ya da durum <code>FULL</code> değilse sırayla şunlara bakılır: iki uç birbirine ping atıyor mu, <code>network</code> satırı doğru mu, alan numarası aynı mı, arayüz passive mi, hello süreleri aynı mı.')
 E('showospfint', r'[#>]$', r'show ip ospf interface ' + IFN, 'show ip ospf interface ARAYÜZ',
   '<code>$1</code> arayüzünün OSPF ayarlarını gösterir: hangi alanda, maliyeti (<code>Cost</code>) ne, bu hattaki rolü (DR/BDR), önceliği ve hello/dead süreleri.',
-  'GigabitEthernet0/0 is up, line protocol is up\n  Internet address is 10.0.0.1/24, Area 0\n  Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1\n  State DR, Priority 255\n  Timer intervals configured, Hello 10, Dead 40', 'İki komşunun <code>Hello</code> ve <code>Dead</code> süreleri farklıysa komşuluk kurulmaz; iki tarafta bu satırı karşılaştır.')
+  'GigabitEthernet0/0 is up, line protocol is up\n  Internet address is 10.0.0.1/24, Area 0\n  Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1\n  State DR, Priority 255\n  Timer intervals configured, Hello 10, Dead 40', 'İki komşunun <code>Hello</code> ve <code>Dead</code> süreleri farklıysa komşuluk kurulmaz; iki taraftaki bu satır karşılaştırılır.')
 E('showipprot', r'[#>]$', r'show ip protocols', 'show ip protocols',
   'Router’da <b>hangi yönlendirme protokollerinin çalıştığını</b> ve ayarlarını özetler: protokolün adı ve numarası, router-id, <code>network</code> ile dahil edilen ağlar, pasif arayüzler ve bilgi alınan komşular. “network satırlarını doğru yazmış mıyım?” sorusunu tek ekranda cevaplar.',
   'Routing Protocol is "ospf 1"\n  Router ID 1.1.1.1\n  Routing for Networks:\n    192.168.1.0 0.0.0.255 area 0\n    10.0.12.0 0.0.0.3 area 0', None)
 E('ospfprio', r'\(config-if', r'ip ospf priority (\d+)', 'ip ospf priority N',
   lambda m, x: 'Bu arayüzün <b>DR seçimindeki önceliğini</b> %s yapar. Aynı switch’e bağlı birkaç OSPF router’ı varsa aralarından bir “sözcü” (DR) ve bir yedek (BDR) seçilir; önceliği <b>en yüksek</b> olan kazanır (0–255, varsayılan 1).%s' % (
       m.group(1), ' <code>0</code>, “ben asla DR olmam” demektir.' if m.group(1) == '0' else ''),
-  None, 'Seçim bir kez yapılır ve kendiliğinden yenilenmez: önceliği değiştirdikten sonra <code>clear ip ospf process</code> ile seçimi yeniden yaptırmalısın.')
+  None, 'Seçim bir kez yapılır ve kendiliğinden yenilenmez: önceliği değiştirdikten sonra <code>clear ip ospf process</code> ile seçim yeniden yaptırılır.')
 E('ospfcost', r'\(config-if', r'ip ospf cost (\d+)', 'ip ospf cost N',
-  'Bu arayüzden çıkmanın OSPF <b>maliyetini</b> elle $1 yapar. OSPF hedefe giden yollardaki maliyetleri toplar ve toplamı en küçük olanı seçer; normalde maliyeti hat hızından kendisi hesaplar. Maliyeti büyüterek “bu hattı ancak mecbur kalırsan kullan” demiş olursun.',
+  'Bu arayüzden çıkmanın OSPF <b>maliyetini</b> elle $1 yapar. OSPF hedefe giden yollardaki maliyetleri toplar ve toplamı en küçük olanı seçer; normalde maliyeti hat hızından kendisi hesaplar. Maliyet büyütülünce router bu hattı yalnızca başka yol kalmadığında kullanır.',
   ('Kontrol', 'R2# show ip route ospf\nO    192.168.1.0/24 [110/51] via 10.0.0.1      ← 51: yolun toplam maliyeti'), None)
 E('ospfhello', r'\(config-if', r'ip ospf hello-interval (\d+)', 'ip ospf hello-interval SANİYE',
   'Bu arayüzden <b>hello</b> (“buradayım”) mesajının kaç saniyede bir gönderileceğini $1 saniye yapar (Ethernet’te varsayılan 10). Dead süresi kendiliğinden bunun dört katı olur. Süre kısaldıkça kopan komşu daha çabuk fark edilir.',
   None, 'Hattın iki ucunda aynı değer olmalıdır. Yalnızca bir uçta değiştirirsen komşuluk düşer ve konsola <code>%OSPF-5-ADJCHG … Dead timer expired</code> yazılır.')
 E('noospfhello', r'\(config-if', r'no ip ospf hello-interval', 'no ip ospf hello-interval',
-  'Elle verdiğin hello süresini kaldırır; arayüz varsayılan değere (10 saniye) döner. Başındaki <code>no</code>, bir ayarı geri almanın genel yoludur.', None, None)
+  'Elle verilen hello süresini kaldırır; arayüz varsayılan değere (10 saniye) döner. Başındaki <code>no</code>, bir ayarı geri almanın genel yoludur.', None, None)
 E('clearospf', r'#$', r'clear ip ospf process', 'clear ip ospf process',
   'OSPF’i <b>yeniden başlatır</b>: bütün komşuluklar düşürülür ve sıfırdan kurulur. Router-id ya da öncelik gibi yalnızca başlangıçta okunan ayarları değiştirdikten sonra, değişikliğin geçerli olması için kullanılır.',
   '$D# clear ip ospf process\nReset ALL OSPF processes? [no]: yes\n%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from FULL to DOWN\n%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL',
-  'Soruya <code>yes</code> yazmalısın; yalnızca Enter’a basarsan cevap <code>no</code> sayılır ve hiçbir şey olmaz. Komşuluklar birkaç saniyeliğine kesilir.')
+  'Soruya <code>yes</code> yazılır; yalnızca Enter’a basılırsa cevap <code>no</code> sayılır ve hiçbir şey olmaz. Komşuluklar birkaç saniyeliğine kesilir.')
 
 GRP = 'EIGRP'
 E('routereigrp', r'\(config', r'router eigrp (\d+)', 'router eigrp AS-NO',
@@ -99,9 +99,9 @@ E('eigrpnet', r'\(config-router\)#', r'network ' + IP + ' ' + IP, 'network AĞ W
   lambda m, x: 'EIGRP’ye “adresi %s içinde olan arayüzlerimde EIGRP’yi aç ve bu ağı komşulara duyur” der. İkinci sayı <b>wildcard maskedir</b> (alt ağ maskesinin tersi): <code>%s</code>. Router’a doğrudan bağlı her ağ için bir satır yazılır.' % (
       wild(m.group(1), m.group(2)), m.group(2)),
   ('Komşu bulununca', '%DUAL-5-NBRCHANGE: IP-EIGRP 100: Neighbor 10.0.12.2 (GigabitEthernet0/1) is up: new adjacency'),
-  'Wildcard’ı yazmazsan EIGRP ağı sınıf sınırına yuvarlar ve istemediğin arayüzleri de içeri alır.')
+  'Wildcard yazılmazsa EIGRP ağı sınıf sınırına yuvarlar ve istenmeyen arayüzleri de içeri alır.')
 E('showeigrpnei', r'[#>]$', r'show ip eigrp neighbors', 'show ip eigrp neighbors',
-  'Bu router’ın EIGRP komşularını listeler: komşunun adresi, hangi arayüzden görüldüğü, ne kadar süredir komşu olduğu (<code>Uptime</code>). Liste boşsa AS numarasını ve <code>network</code> satırlarını kontrol et.',
+  'Bu router’ın EIGRP komşularını listeler: komşunun adresi, hangi arayüzden görüldüğü, ne kadar süredir komşu olduğu (<code>Uptime</code>). Liste boşsa AS numarasını ve <code>network</code> satırları kontrol edilir.',
   'IP-EIGRP neighbors for process 100\nH   Address         Interface      Hold Uptime    SRTT   RTO   Q   Seq\n0   10.0.12.2       Gig0/1         12   00:03:41  40     1000  0   7', None)
 E('showeigrptopo', r'[#>]$', r'show ip eigrp topology', 'show ip eigrp topology',
   'EIGRP’nin bildiği <b>bütün yolları</b> gösterir; yalnızca seçilen en iyi yolu değil, hazırda beklettiği yedekleri de. En iyi yol <i>successor</i>, şartı sağlayan yedek <i>feasible successor</i> adını alır. EIGRP’yi hızlı yapan budur: asıl yol kopunca yedek hesap yapmadan anında devreye girer.',
@@ -133,14 +133,14 @@ E('hsrpip', r'\(config-if', r'standby (\d+) ip ' + IP, 'standby GRUP ip SANAL-IP
   ('Kontrol', '$D# show standby brief\nInterface   Grp  Pri P State    Active          Standby         Virtual IP\nGig0/0      $1    110 P Active   local           192.168.1.253   $2'),
   'Sanal adres, arayüzün kendi adresiyle aynı ağda olmalı ama hiçbir cihazın gerçek adresi olmamalıdır. İki router’da grup numarası ve sanal adres aynı yazılır.')
 E('hsrpprio', r'\(config-if', r'standby (\d+) priority (\d+)', 'standby GRUP priority N',
-  'Bu router’ın $1 numaralı gruptaki önceliğini <b>$2</b> yapar. Önceliği <b>yüksek</b> olan router aktif olur (varsayılan 100, aralık 0–255). Hangi router’ın asıl ağ geçidi olacağını bu sayıyla sen belirlersin.', None,
+  'Bu router’ın $1 numaralı gruptaki önceliğini <b>$2</b> yapar. Önceliği <b>yüksek</b> olan router aktif olur (varsayılan 100, aralık 0–255). Hangi router’ın asıl ağ geçidi olacağını bu sayı belirler.', None,
   'Öncelikler eşitse arayüz IP adresi büyük olan kazanır.')
 E('hsrppre', r'\(config-if', r'standby (\d+) preempt', 'standby GRUP preempt',
   '“Önceliğim daha yüksekse aktifliği <b>geri alırım</b>” der. Bu komut yokken, bozulup geri gelen asıl router önceliği yüksek olsa bile yedekte bekler; görev, onun yokluğunda devralan router’da kalır. <code>preempt</code> ile asıl router döndüğünde görevi yeniden üstlenir.',
   ('Geri alırken', '%HSRP-6-STATECHANGE: GigabitEthernet0/0 Grp $1 state Standby -> Active'), None)
 E('showstandbybr', r'[#>]$', r'show standby brief', 'show standby brief',
   'HSRP gruplarını tek satırda özetler: grup numarası, öncelik, preempt açık mı (<code>P</code>), bu router’ın durumu, aktif ve yedek router’ın adresi ve sanal IP.',
-  'Interface   Grp  Pri P State    Active          Standby         Virtual IP\nGig0/0      1    110 P Active   local           192.168.1.253   192.168.1.254', 'İki router da <code>Active</code> görünüyorsa birbirlerinin hello mesajını duymuyorlardır: aralarındaki switch bağlantısına bak.')
+  'Interface   Grp  Pri P State    Active          Standby         Virtual IP\nGig0/0      1    110 P Active   local           192.168.1.253   192.168.1.254', 'İki router da <code>Active</code> görünüyorsa birbirlerinin hello mesajını duymuyorlardır: aralarındaki switch bağlantısı kontrol edilir.')
 E('showstandby', r'[#>]$', r'show standby', 'show standby',
   'HSRP’nin ayrıntılı durumunu gösterir: bu router aktif mi yedek mi (<code>State</code>), sanal IP ve sanal MAC adresi, öncelik, preempt açık mı, aktif ve yedek router kim.',
   'GigabitEthernet0/0 - Group 1\n  State is Active\n  Virtual IP address is 192.168.1.254\n  Active virtual MAC address is 0000.0C07.AC01\n  Preemption enabled\n  Active router is local\n  Standby router is 192.168.1.253\n  Priority 110 (configured 110)', None)
@@ -152,7 +152,7 @@ E('dhcpexcl', r'\(config\)#', r'ip dhcp excluded-address ' + IP + r'(?: ' + IP +
   None, 'Bu komut havuzun içinde değil, genel yapılandırma modunda (<code>(config)#</code>) yazılır. Havuzu oluşturmadan <b>önce</b> yaz ki bu arada adres dağıtılmasın.', GRP)
 E('dhcppool', r'\(config', r'ip dhcp pool (\S+)', 'ip dhcp pool AD',
   '<code>$1</code> adında bir <b>adres havuzu</b> oluşturur ve içine girer; satır başı <code>(dhcp-config)#</code> olur. Havuz, router’ın bilgisayarlara kendiliğinden dağıtacağı ayarların paketidir: hangi ağdan adres verilecek, ağ geçidi ne, DNS sunucusu ne. Ad yalnızca senin içindir.', None,
-  'Havuz adı büyük/küçük harfe duyarlıdır; aynı havuzu düzenlemek için adını harfi harfine aynı yazmalısın, yoksa ikinci bir havuz açarsın.')
+  'Havuz adı büyük/küçük harfe duyarlıdır; aynı havuzu düzenlemek için adı harfi harfine aynı yazılmalıdır, yoksa ikinci bir havuz açılır.')
 E('dhcpnet', r'\(dhcp-config\)#', r'network ' + IP + ' ' + IP, 'network AĞ MASKE  (DHCP havuzu)',
   lambda m, x: 'Havuzun <b>hangi ağdan adres dağıtacağını</b> belirler: <code>%s</code> ağı, yani %s – %s arası (dışarıda bıraktıkların hariç). Router, isteğin geldiği arayüzünün adresine bakar ve o ağa uyan havuzdan adres verir. Burada wildcard değil <b>normal alt ağ maskesi</b> yazılır.' % netinfo(m.group(1), m.group(2))[:3],
   None, 'Router’ın o ağa bakan arayüzünde aynı ağdan bir IP adresi yoksa havuz hiç kullanılmaz.')
@@ -224,16 +224,16 @@ def _acl(m, x):
 
 E('acl', r'\(config\)#', r'access-list (\d+) (permit|deny) (.+)', 'access-list NO permit|deny …', _acl,
   None,
-  'Liste <b>yukarıdan aşağı</b> okunur; paket ilk uyduğu satırın kararını alır ve gerisi okunmaz. Bu yüzden dar kural üstte, geniş kural altta olmalıdır. Her listenin sonunda görünmeyen bir “geri kalan her şeyi yasakla” satırı vardır; yalnızca <code>deny</code> yazıp bırakırsan her şeyi kesersin. Liste, bir arayüze <code>ip access-group</code> ile bağlanana kadar hiçbir şey yapmaz.', GRP)
+  'Liste <b>yukarıdan aşağı</b> okunur; paket ilk uyduğu satırın kararını alır ve gerisi okunmaz. Bu yüzden dar kural üstte, geniş kural altta olmalıdır. Her listenin sonunda görünmeyen bir “geri kalan her şeyi yasakla” satırı vardır; yalnızca <code>deny</code> yazılıp bırakılırsa her şey kesilir. Liste, bir arayüze <code>ip access-group</code> ile bağlanana kadar hiçbir şey yapmaz.', GRP)
 E('aclnamed', r'\(config', r'ip access-list (extended|standard) (\S+)', 'ip access-list extended AD',
-  lambda m, x: '<code>%s</code> adında %s bir erişim listesi oluşturur ve içine girer. Numara yerine ad kullanmanın iki yararı vardır: ad listenin ne işe yaradığını söyler ve satırları tek tek silip araya satır ekleyebilirsin. Kurallar bu modda başında <code>access-list</code> olmadan, doğrudan <code>permit …</code> / <code>deny …</code> diye yazılır.' % (
+  lambda m, x: '<code>%s</code> adında %s bir erişim listesi oluşturur ve içine girer. Numara yerine ad kullanmanın iki yararı vardır: ad listenin ne işe yaradığını söyler ve satırlar tek tek silinebilir, araya satır eklenebilir. Kurallar bu modda başında <code>access-list</code> olmadan, doğrudan <code>permit …</code> / <code>deny …</code> diye yazılır.' % (
       m.group(2), 'genişletilmiş' if m.group(1).lower() == 'extended' else 'standart'),
   None, 'Ad büyük/küçük harfe duyarlıdır; arayüze bağlarken harfi harfine aynı yazılmalıdır.')
 E('aclline', r'\(config-(?:ext|std)-nacl\)#', r'(permit|deny) (.+)', 'permit|deny …  (adlı liste içinde)',
   lambda m, x: 'Adlı listeye bir satır ekler. ' + acl_text(m.group(1).lower(), m.group(2)),
   None, 'Satırların sırası önemlidir: paket ilk uyduğu satırın kararını alır. Sona <code>permit ip any any</code> koymazsan geri kalan her şey görünmeyen son satır yüzünden yasaklanır.')
 E('aclgroup', r'\(config-(?:sub)?if', r'ip access-group (\S+) (in|out)', 'ip access-group LİSTE in|out',
-  lambda m, x: '<code>%s</code> listesini bu arayüze <b>bağlar</b>; liste ancak şimdi çalışmaya başlar. Sondaki <code>%s</code> yönü belirler: %s Yönü her zaman <b>router’ın gözünden</b> düşün.' % (
+  lambda m, x: '<code>%s</code> listesini bu arayüze <b>bağlar</b>; liste ancak şimdi çalışmaya başlar. Sondaki <code>%s</code> yönü belirler: %s Yön her zaman <b>router’ın gözünden</b> düşünülür.' % (
       m.group(1), m.group(2).lower(),
       '<code>in</code> = bu arayüzden router’a <b>giren</b> paketler denetlenir (paket daha yönlendirilmeden).' if m.group(2).lower() == 'in'
       else '<code>out</code> = router’dan bu arayüz üzerinden <b>çıkan</b> paketler denetlenir (yönlendirme yapıldıktan sonra).'),
@@ -241,12 +241,12 @@ E('aclgroup', r'\(config-(?:sub)?if', r'ip access-group (\S+) (in|out)', 'ip acc
 E('noaclgroup', r'\(config-(?:sub)?if', r'no ip access-group (\S+) (in|out)', 'no ip access-group LİSTE in|out',
   '<code>$1</code> listesini bu arayüzün <code>$2</code> yönünden <b>söker</b>. Liste silinmez, yalnızca arayüzle bağı kesilir; trafik yeniden denetimsiz geçer. Bir listeyi değiştirmeden ya da başkasıyla değiştirmeden önce yapılır.', None, None)
 E('showacl', r'[#>]$', r'show access-lists(?: (\S+))?', 'show access-lists [LİSTE]',
-  'Cihazdaki bütün erişim listelerini satır satır gösterir. Her satırın sonundaki <b>eşleşme sayacı</b>, o satıra kaç paketin uyduğunu söyler; listenin gerçekten çalışıp çalışmadığını buradan anlarsın.',
+  'Cihazdaki bütün erişim listelerini satır satır gösterir. Her satırın sonundaki <b>eşleşme sayacı</b>, o satıra kaç paketin uyduğunu söyler; listenin gerçekten çalışıp çalışmadığı buradan anlaşılır.',
   'Extended IP access list 100\n    10 permit tcp 192.168.1.0 0.0.0.255 host 10.0.0.5 eq www (12 match(es))\n    20 deny ip any any (4 match(es))',
   'Sayaç hiç artmıyorsa trafik o satıra ulaşmıyordur: liste yanlış arayüze ya da yanlış yöne bağlanmış, ya da üstteki bir satır paketi daha önce yakalamış olabilir.')
 E('aclremark', r'\(config-(?:ext|std)-nacl\)#', r'remark (.+)', 'remark AÇIKLAMA',
   'Listeye bir <b>açıklama satırı</b> ekler; trafiğe hiçbir etkisi yoktur. Listeyi aylar sonra okuyan kişiye (ya da sana) bu kuralların neden yazıldığını söyler.',
-  None, 'Açıklama <code>show running-config</code> çıktısında görünür, <code>show access-lists</code> çıktısında görünmez; kısa ve anlaşılır tut.')
+  None, 'Açıklama <code>show running-config</code> çıktısında görünür, <code>show access-lists</code> çıktısında görünmez; kısa ve anlaşılır olmalıdır.')
 E('aclseq', r'\(config-(?:ext|std)-nacl\)#', r'(\d+) (permit|deny) (.+)', 'SIRA permit|deny …  (adlı liste içinde)',
   lambda m, x: 'Adlı listeye <b>%s numaralı sıraya</b> bir satır ekler; satır, numarası küçük olanlardan sonra, büyük olanlardan önce okunur. ' % m.group(1) + acl_text(m.group(2).lower(), m.group(3)),
   None, 'Satırlar 10, 20, 30 diye numaralanır; aradaki boşluklar araya ekleme içindir. Bir satırı silmek için listenin içinde <code>no NUMARA</code> yazılır.')
@@ -262,7 +262,7 @@ E('natin', r'\(config-(?:sub)?if', r'ip nat inside', 'ip nat inside',
 E('natout', r'\(config-(?:sub)?if', r'ip nat outside', 'ip nat outside',
   'Bu arayüzü NAT için <b>dış taraf</b> olarak işaretler: internete (servis sağlayıcıya) bakan arayüzdür. İçeriden gelen paketlerin kaynak adresi bu arayüzden çıkarken değiştirilir.', None, None)
 E('natpat', r'\(config\)#', r'ip nat inside source list (\S+) interface ' + IFN + ' overload', 'ip nat inside source list ACL interface ARAYÜZ overload',
-  'PAT’ı (evdeki modemin yaptığı işi) kurar. Parça parça okunuşu: <code>inside source</code> = içeriden gelen paketlerin <b>kaynak</b> adresini değiştir; <code>list $1</code> = kimlerin çevrileceğini $1 numaralı erişim listesi söyler; <code>interface $2</code> = yeni adres olarak $2 arayüzünün adresini kullan; <code>overload</code> = <b>bütün bilgisayarlar o tek adresi paylaşsın</b>, router onları port numaralarıyla ayırt etsin.',
+  'PAT’ı (evdeki modemin yaptığı işi) kurar. Parça parça okunuşu: <code>inside source</code> = içeriden gelen paketlerin <b>kaynak</b> adresi değişir; <code>list $1</code> = kimlerin çevrileceğini $1 numaralı erişim listesi söyler; <code>interface $2</code> = yeni adres olarak $2 arayüzünün adresi kullanılır; <code>overload</code> = <b>bütün bilgisayarlar o tek adresi paylaşır</b>, router onları port numaralarıyla ayırt eder.',
   ('Kontrol (içeriden dışarı ping at, sonra)', '$D# show ip nat translations\nPro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.1:1       192.168.1.10:1     8.8.8.8:1          8.8.8.8:1\nicmp 200.0.0.1:2       192.168.1.11:2     8.8.8.8:2          8.8.8.8:2'),
   '<code>overload</code> yazılmazsa yalnızca bir bilgisayar çıkabilir. Buradaki erişim listesi trafiği engellemez; yalnızca “kimi çevireyim?” sorusunu cevaplar.')
 E('natpool', r'\(config\)#', r'ip nat pool (\S+) ' + IP + ' ' + IP + ' netmask ' + IP, 'ip nat pool AD İLK SON netmask MASKE',
@@ -280,12 +280,12 @@ E('natstatic', r'\(config\)#', r'ip nat inside source static ' + IP + ' ' + IP, 
   ('show ip nat translations içinde', 'Pro  Inside global     Inside local       Outside local      Outside global\n---  $2          $1       ---                ---'),
   'Bu satır trafik olmasa da tabloda hep durur. İlk yazılan iç (özel) adres, ikincisi dış (genel) adrestir; ters yazarsan çalışmaz.')
 E('nonat', r'\(config\)#', r'no ip nat inside source (.+)', 'no ip nat inside source …',
-  'Daha önce yazdığın NAT kuralını (<code>ip nat inside source $1</code>) <b>siler</b>. Bir NAT türünden diğerine geçerken eski kural önce kaldırılır; aynı liste için iki kural birden olamaz.', None,
+  'Daha önce yazılmış NAT kuralını (<code>ip nat inside source $1</code>) <b>siler</b>. Bir NAT türünden diğerine geçerken eski kural önce kaldırılır; aynı liste için iki kural birden olamaz.', None,
   'Kural o an kullanılıyorsa router <code>%Dynamic mapping in use, cannot remove</code> der. Önce <code>#</code> modunda <code>clear ip nat translation *</code> yazıp tabloyu boşalt.')
 E('shownattr', r'[#>]$', r'show ip nat translations', 'show ip nat translations',
   'Router’ın o anda tuttuğu <b>adres çeviri tablosunu</b> gösterir: hangi iç adres, dışarıya hangi adresle çıktı. NAT çalışıyor mu sorusunun kanıtıdır.',
   'Pro  Inside global     Inside local       Outside local      Outside global\nicmp 200.0.0.1:1       192.168.1.10:1     8.8.8.8:1          8.8.8.8:1\n\nInside local  : bilgisayarın gerçek (özel) adresi\nInside global : dışarıya çıkarken büründüğü (genel) adres\nOutside …     : konuştuğu karşı taraf',
-  'Tablo boşsa henüz çevrilecek trafik geçmemiştir; içeriden dışarıya bir ping at ve hemen bak, kayıtlar kısa sürede silinir.')
+  'Tablo boşsa henüz çevrilecek trafik geçmemiştir; içeriden dışarıya bir ping atılıp tabloya hemen bakılır, çünkü kayıtlar kısa sürede silinir.')
 E('shownatst', r'[#>]$', r'show ip nat statistics', 'show ip nat statistics',
   'NAT’ın özetini verir: kaç çeviri var, hangi arayüz iç, hangisi dış işaretli, kaç paket çevrildi (<code>Hits</code>) ve çevrilemedi (<code>Misses</code>), havuzda kaç adres kullanılıyor.',
   'Total translations: 2 (0 static, 2 dynamic, 2 extended)\nOutside Interfaces: GigabitEthernet0/1\nInside Interfaces: GigabitEthernet0/0\nHits: 24  Misses: 6', '<code>Inside</code> ya da <code>Outside Interfaces</code> satırı boşsa arayüz işaretini unutmuşsun demektir.')

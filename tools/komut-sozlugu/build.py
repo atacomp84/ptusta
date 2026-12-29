@@ -190,7 +190,7 @@ SEC23 = ('<div class="kxs"><h3>İki dosya: running-config ve startup-config</h3>
  '<div class="tw"><table><tr><th style="width:24%"></th><th>running-config</th><th>startup-config</th></tr>'
  '<tr><td><b>Nedir?</b></td><td>Cihazın <b>şu anda çalıştığı</b> ayarlar</td><td>Cihaz <b>açılırken okuduğu</b> kayıtlı ayarlar</td></tr>'
  '<tr><td><b>Nerede durur?</b></td><td>RAM (geçici bellek)</td><td>NVRAM (kalıcı bellek)</td></tr>'
- '<tr><td><b>Ne zaman değişir?</b></td><td>Yazdığın her yapılandırma komutunda, anında</td><td>Yalnızca sen <code>copy running-config startup-config</code> yazınca</td></tr>'
+ '<tr><td><b>Ne zaman değişir?</b></td><td>Yazılan her yapılandırma komutunda, anında</td><td>Yalnızca sen <code>copy running-config startup-config</code> yazınca</td></tr>'
  '<tr><td><b>Elektrik gidince</b></td><td>Silinir</td><td>Kalır</td></tr>'
  '<tr><td><b>Nasıl bakılır?</b></td><td><code>show running-config</code></td><td><code>show startup-config</code></td></tr></table></div>'
  '<p><b>Kendin gör:</b> kaydetmeden yeniden başlatırsan ne olur?</p>'
@@ -235,16 +235,16 @@ MODES = [
  ('Router(config-ext-nacl)#', 'Adlı erişim listesi', '<code>ip access-list extended AD</code>', '<code>permit …</code>, <code>deny …</code>'),
 ]
 ERRS = [
- ('% Invalid input detected at \'^\' marker.', 'Komut bu odada yok ya da yanlış yazılmış. <code>^</code> işareti, cihazın anlamadığı yerin başını gösterir.', 'Önce satır başına bak: doğru odada mısın? Sonra <code>^</code> işaretinin altındaki kelimenin yazımını kontrol et.'),
- ('% Incomplete command.', 'Komut doğru başlamış ama eksik: cihaz bir değer daha bekliyor.', 'Komutu yeniden yazıp sonuna boşluk ve <code>?</code> koy; cihaz neyin eksik olduğunu söyler.'),
- ('% Ambiguous command: "s"', 'Yazdığın kısaltma birden çok komuta uyuyor.', 'Birkaç harf daha yaz ya da Tab’a bas. İlk günlerde komutları tam yaz.'),
- ('Translating "hostnmae"...domain server (255.255.255.255)', 'Yanlış yazdığın kelimeyi cihaz bir bilgisayar adı sanıp ağda arıyor; saniyelerce bekler.', 'Bekle ya da Ctrl+Shift+6’ya bas. Kalıcı çözüm: <code>no ip domain-lookup</code>.'),
+ ('% Invalid input detected at \'^\' marker.', 'Komut bu odada yok ya da yanlış yazılmış. <code>^</code> işareti, cihazın anlamadığı yerin başını gösterir.', 'Önce satır başına bakılır: doğru modda mıyız? Sonra <code>^</code> işaretinin altındaki kelimenin yazımı kontrol edilir.'),
+ ('% Incomplete command.', 'Komut doğru başlamış ama eksik: cihaz bir değer daha bekliyor.', 'Komut yeniden yazılıp sonuna boşluk ve <code>?</code> eklenir; cihaz neyin eksik olduğunu söyler.'),
+ ('% Ambiguous command: "s"', 'Yazılan kısaltma birden çok komuta uyuyor.', 'Birkaç harf daha yazmak ya da Tab’a basmak yeterlidir. İlk günlerde komutları tam yazmak daha güvenlidir.'),
+ ('Translating "hostnmae"...domain server (255.255.255.255)', 'Yanlış yazılan kelimeyi cihaz bir bilgisayar adı sanıp ağda arıyor; saniyelerce bekler.', 'Beklemek ya da Ctrl+Shift+6’ya basmak yeterlidir. Kalıcı çözüm: <code>no ip domain-lookup</code>.'),
 ]
 CALM = [
- ('Would you like to enter the initial configuration dialog? [yes/no]:', 'Yeni bir router ilk açılışta sorar. <code>no</code> yazıp Enter’a bas; ayarları kendin yapacaksın.'),
- ('%LINK-5-CHANGED: Interface …, changed state to up', 'Hata değil, bilgi mesajı: bir port açıldı ya da kapandı. Yazdığın satırın arasına girebilir; Enter’a bas, kaldığın yerden devam et.'),
+ ('Would you like to enter the initial configuration dialog? [yes/no]:', 'Yeni bir router ilk açılışta sorar. <code>no</code> yazılıp Enter’a basılır; ayarlar elle yapılır.'),
+ ('%LINK-5-CHANGED: Interface …, changed state to up', 'Hata değil, bilgi mesajı: bir port açıldı ya da kapandı. Yazılan satırın arasına girebilir; Enter’a basılıp kaldığı yerden devam edilir.'),
  ('%SYS-5-CONFIG_I: Configured from console by console', '<code>end</code> yazınca çıkar; “ayarlar konsoldan değiştirildi” demektir.'),
- ('Password:', 'Parolayı yazarken ekranda hiçbir şey görünmez, yıldız bile çıkmaz. Yaz ve Enter’a bas.'),
+ ('Password:', 'Parolayı yazarken ekranda hiçbir şey görünmez, yıldız bile çıkmaz. Bu normaldir; parola yazılıp Enter’a basılır.'),
  ('Request timed out.  (yalnızca ilk satırda)', 'İlk ping paketi çoğu zaman kaybolur: cihazlar önce birbirinin MAC adresini öğrenir (ARP). Ping’i bir kez daha at.'),
  ('--More--', 'Çıktı ekrana sığmadı. Space bir sayfa, Enter bir satır ilerletir; <code>q</code> çıkar.'),
  ('Kablonun ucunda turuncu ışık', 'Switch portu ilk 30 saniye turuncu yanar: döngü var mı diye bekliyor (STP). Kendiliğinden yeşile döner.'),
@@ -254,15 +254,15 @@ def modemap_html(pdf=False):
     """Mod haritası, üç hata mesajı ve 'panik yapma' listesi (uygulama ve PDF için ortak içerik)."""
     w = lambda s: s
     o = ['<h3>Önce harita: hangi satır başı, hangi oda?</h3>',
-         '<p>Cihazı bir bina gibi düşün: her mod ayrı bir <b>odadır</b> ve her odanın kendi komutları vardır. Hangi odada olduğunu satır başı söyler. Bir komut “çalışmıyorsa” çoğu zaman komut yanlış değildir; yanlış odada yazılmıştır. '
-         'Odalar arasında iki komutla geri dönersin: <code>exit</code> bir önceki odaya, <code>end</code> doğrudan yetkili moda (<code>#</code>) götürür.</p>',
+         '<p>Cihaz bir binaya benzetilebilir: her mod ayrı bir <b>odadır</b> ve her odanın kendi komutları vardır. Hangi odada olunduğunu satır başı söyler. Bir komut “çalışmıyorsa” çoğu zaman komut yanlış değildir; yanlış odada yazılmıştır. '
+         'Odalar arasında geri dönmek için iki komut vardır: <code>exit</code> bir önceki odaya, <code>end</code> doğrudan yetkili moda (<code>#</code>) götürür.</p>',
          '<div class="tw"><table><tr><th style="width:23%">Satır başı</th><th style="width:25%">Oda (mod)</th><th style="width:24%">Bu odaya nasıl girilir?</th><th>Burada ne yazılır?</th></tr>']
     for p, n, g, c in MODES:
         o.append('<tr><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td></tr>' % (p, n, g, c))
     o.append('</table></div><h3>Cihaz itiraz ederse: dört mesaj</h3><div class="tw"><table><tr><th style="width:34%">Ekrandaki mesaj</th><th style="width:33%">Ne demek?</th><th>Ne yapmalı?</th></tr>')
     for msg, ne, yap in ERRS:
         o.append('<tr><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (esc(msg), ne, yap))
-    o.append('</table></div><h3>Panik yapma: bunları görmen normal</h3><div class="tw"><table><tr><th style="width:40%">Ekranda görürsün</th><th>Neden normal, ne yapmalı?</th></tr>')
+    o.append('</table></div><h3>Paniğe gerek yok: bunları görmen normal</h3><div class="tw"><table><tr><th style="width:40%">Ekranda görünen</th><th>Neden normal, ne yapmalı?</th></tr>')
     for msg, ne in CALM:
         o.append('<tr><td>%s</td><td>%s</td></tr>' % (('<code>%s</code>' % esc(msg)) if not msg.startswith('Kablonun') else esc(msg), ne))
     o.append('</table></div>')
@@ -271,8 +271,8 @@ def modemap_html(pdf=False):
 def glossary_page(first):
     """Komut Kütüphanesi sayfasının sonuna eklenen örnekli sözlük (gruplara göre)."""
     o = ['<div class="kxl"><h2 class="sec">Komut sözlüğü: her komut, örneğiyle</h2>'
-         '<p>Yukarıdaki tablolar hızlı bakış içindir. Aşağıda kitapta geçen her komutun <b>ne yaptığı</b>, kitaptaki bir örneği, yazınca <b>ekranda ne göreceğin</b> ve en sık yapılan hata yer alır. '
-         'Derslerde her komutun açıklaması komutun hemen yanında, o dersteki adreslere göre yazılıdır; bir komutu sonradan unutursan buraya bak.</p>']
+         '<p>Yukarıdaki tablolar hızlı bakış içindir. Aşağıda kitapta geçen her komutun <b>ne yaptığı</b>, kitaptaki bir örneği, yazınca <b>ekranda ne göründüğü</b> ve en sık yapılan hata yer alır. '
+         'Derslerde her komutun açıklaması komutun hemen yanında, o dersteki adreslere göre yazılıdır; sonradan unutulan komutlar buradan bulunabilir.</p>']
     o.append(modemap_html())
     o.append('<h3>Komutlar, başlık başlık</h3>')
     for gi, grp in enumerate(GROUPS, 1):

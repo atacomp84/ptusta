@@ -36,7 +36,7 @@ E('ntpkeyserver', r'\(config\)#', r'ntp server ' + IP + r' key (\d+)', 'ntp serv
   'Saat sunucusu olarak <code>$1</code> adresini kullanır ve onunla <b>$2 numaralı anahtarla</b> doğrulanarak konuşur. Sunucu doğru parolayı bilmiyorsa saatine güvenilmez; böylece birinin sahte sunucuyla cihazın saatini kaydırması önlenir.', None,
   'Bu satır, aynı numaralı anahtar <code>ntp authentication-key</code> ile tanımlanmış ve <code>ntp trusted-key</code> ile güvenilir sayılmışsa çalışır.')
 E('ntpserver', r'\(config\)#', r'ntp server ' + IP, 'ntp server IP',
-  'Cihazın saatini <code>$1</code> adresindeki <b>NTP sunucusuna</b> göre kendiliğinden ayarlamasını sağlar. Bütün cihazların saati aynı olursa kayıtlardaki olayları sıraya dizebilirsin: “önce switch’te port düştü, 2 saniye sonra router komşusunu kaybetti.”',
+  'Cihazın saatini <code>$1</code> adresindeki <b>NTP sunucusuna</b> göre kendiliğinden ayarlamasını sağlar. Bütün cihazların saati aynı olursa kayıtlardaki olaylar sıraya dizilebilir: “önce switch’te port düştü, 2 saniye sonra router komşusunu kaybetti.”',
   ('Kontrol', '$D# show ntp status\nClock is synchronized, stratum 2, reference is 192.168.1.5'),
   'Eşitleme anında olmaz; PT’de birkaç dakika sürebilir (Fast Forward Time düğmesiyle hızlandır). Sunucuda NTP servisi açık olmalıdır.')
 E('ntpauth', r'\(config\)#', r'ntp authenticate', 'ntp authenticate',
@@ -45,7 +45,7 @@ E('ntpauth', r'\(config\)#', r'ntp authenticate', 'ntp authenticate',
 E('ntpkey', r'\(config\)#', r'ntp authentication-key (\d+) md5 (\S+)', 'ntp authentication-key N md5 PAROLA',
   '<b>$1 numaralı</b> NTP anahtarını tanımlar; parolası <code>$2</code>. <code>md5</code>, parolanın ağda açık gitmemesi için kullanılan özet yöntemidir. Aynı numara ve aynı parola sunucuda da tanımlı olmalıdır.', None, None)
 E('ntptrust', r'\(config\)#', r'ntp trusted-key (\d+)', 'ntp trusted-key N',
-  'Tanımladığın anahtarlardan <b>$1 numaralı</b> olanın güvenilir olduğunu bildirir. Bir anahtarı tanımlamak onu kullanıma sokmaz; hangisine güvenileceği ayrıca söylenir.', None, None)
+  'Tanımlanmış anahtarlardan <b>$1 numaralı</b> olanın güvenilir olduğunu bildirir. Bir anahtarı tanımlamak onu kullanıma sokmaz; hangisine güvenileceği ayrıca söylenir.', None, None)
 E('showntp', r'[#>]$', r'show ntp status', 'show ntp status',
   'Cihazın saatinin NTP sunucusuyla <b>eşitlenip eşitlenmediğini</b> gösterir.',
   'Clock is synchronized, stratum 2, reference is 192.168.1.5\n\nClock is synchronized   → saat sunucudan alındı\nClock is unsynchronized → henüz alınamadı (bekle ya da sunucuya ping at)\nstratum 2               → asıl saat kaynağına uzaklık; sunucu 1 ise sen 2 olursun', None)
@@ -55,12 +55,12 @@ E('showclock', r'[#>]$', r'show clock(?: detail)?', 'show clock [detail]',
 E('snmp', r'\(config\)#', r'snmp-server community (\S+) (ro|rw)', 'snmp-server community AD ro|rw',
   lambda m, x: 'SNMP’yi açar. SNMP, bir izleme yazılımının cihaza “işlemcin yüzde kaç dolu, şu porttan kaç paket geçti?” diye sorup grafik çizmesini sağlar. <code>%s</code> <b>topluluk adıdır</b> ve parola görevi görür: soran yazılım bu adı bilmelidir. <code>%s</code> = %s' % (
       m.group(1), m.group(2).lower(), 'yalnızca okuma (read-only): bilgi alabilir, ayar değiştiremez.' if m.group(2).lower() == 'ro' else 'okuma ve yazma (read-write): ayar da değiştirebilir; tehlikelidir.'),
-  None, 'Topluluk adı ağda şifresiz gider. <code>public</code> ve <code>private</code> gibi herkesin bildiği adları kullanma.')
+  None, 'Topluluk adı ağda şifresiz gider. <code>public</code> ve <code>private</code> gibi herkesin bildiği adlar kullanılmaz.')
 
 GRP = 'AAA ve TACACS+'
 E('aaanew', r'\(config\)#', r'aaa new-model', 'aaa new-model',
   'Cihazda <b>AAA</b> sistemini açar. AAA üç sorudur: <i>Authentication</i> (kimsin?), <i>Authorization</i> (ne yapabilirsin?), <i>Accounting</i> (ne yaptın?). Bu komutla cihaz, girişleri hatlardaki tek tek parolalarla değil merkezi kurallarla yönetmeye başlar; alttaki <code>aaa …</code> satırları bu komut olmadan kabul edilmez.',
-  None, 'Bu komutu yazdığın anda VTY hatları yerel kullanıcı adı sormaya başlar. Önce <code>username … secret …</code> ile bir yedek hesap oluştur, yoksa kendini dışarıda bırakırsın.', GRP)
+  None, 'Bu komut yazıldığı anda VTY hatları yerel kullanıcı adı sormaya başlar. Önce <code>username … secret …</code> ile bir yedek hesap oluşturulmalıdır, yoksa cihaza kimse giremez.', GRP)
 E('tacacs', r'\(config\)#', r'tacacs-server host ' + IP + r' key (\S+)', 'tacacs-server host IP key ANAHTAR',
   'Kullanıcı hesaplarının tutulduğu <b>TACACS+ sunucusunu</b> tanıtır: adresi <code>$1</code>, ortak anahtar <code>$2</code>. Anahtar, cihaz ile sunucunun birbirini tanıdığı ve aralarındaki konuşmayı şifrelediği paroladır. Hesaplar artık her cihazda ayrı ayrı değil, tek sunucuda durur.',
   None, 'Anahtar sunucuda bu cihaz için girilenle harfi harfine aynı olmalıdır; farklıysa her giriş denemesi reddedilir.')
@@ -68,7 +68,7 @@ E('aaaauthn', r'\(config\)#', r'aaa authentication login (\S+) (.+)', 'aaa authe
   lambda m, x: 'Girişte kimliğin <b>nereye sorularak</b> doğrulanacağını sırayla tanımlar. <code>%s</code> listenin adıdır (<code>default</code> = her hat için geçerli). Ardından gelen yöntemler sırayla denenir: %s. Sıradaki yönteme yalnızca öncekine <b>ulaşılamazsa</b> geçilir; sunucu “parola yanlış” derse ikinciye bakılmaz.' % (
       m.group(1), ', sonra '.join({'group tacacs+': 'önce TACACS+ sunucusu (<code>group tacacs+</code>)', 'group radius': 'RADIUS sunucusu', 'local': 'cihazın kendi kullanıcı listesi (<code>local</code>)',
                                    'enable': 'enable parolası', 'none': 'parolasız'}.get(t, c(t)) for t in re.findall(r'group \S+|\S+', m.group(2)))),
-  None, 'Sona <code>local</code> yazmak sigortadır: sunucu çöktüğünde ya da ağ kesildiğinde cihaza yerel hesapla girebilirsin.')
+  None, 'Sona <code>local</code> yazmak sigortadır: sunucu çöktüğünde ya da ağ kesildiğinde cihaza yerel hesapla girilebilir.')
 E('aaaauthz', r'\(config\)#', r'aaa authorization exec (\S+) (.+)', 'aaa authorization exec LİSTE YÖNTEMLER',
   'Giriş yapan kullanıcının <b>hangi yetkiyle</b> komut satırına düşeceğini sunucuya sordurur (doğrudan <code>#</code> moduna mı, yoksa <code>&gt;</code> moduna mı). Kimlik doğrulama “içeri girebilir mi?”, yetkilendirme “girince ne yapabilir?” sorusudur.', None, None)
 E('aaaacct', r'\(config\)#', r'aaa accounting exec (\S+) start-stop (.+)', 'aaa accounting exec LİSTE start-stop group tacacs+',
@@ -80,30 +80,30 @@ E('showtacacs', r'[#>]$', r'show tacacs', 'show tacacs',
 
 GRP = 'IPv6'
 E('v6routing', r'\(config\)#', r'ipv6 unicast-routing', 'ipv6 unicast-routing',
-  'Router’da <b>IPv6 yönlendirmeyi açar</b>. Bu komut yokken arayüzlere IPv6 adresi verebilirsin ama router IPv6 paketlerini bir arayüzden diğerine geçirmez ve bilgisayarlara “ağ geçidiniz benim” duyurusunu (RA) yapmaz. IPv4 yönlendirme fabrikadan açık gelir, IPv6 gelmez.', None,
+  'Router’da <b>IPv6 yönlendirmeyi açar</b>. Bu komut yokken arayüzlere IPv6 adresi verilebilir ama router IPv6 paketlerini bir arayüzden diğerine geçirmez ve bilgisayarlara “ağ geçidiniz benim” duyurusunu (RA) yapmaz. IPv4 yönlendirme fabrikadan açık gelir, IPv6 gelmez.', None,
   'IPv6 laboratuvarlarında ilk yazılacak komuttur; unutulduğunda aynı ağdaki ping çalışır, ağlar arası ping çalışmaz.', GRP)
 E('v6ll', r'\(config-(?:sub)?if', r'ipv6 address (fe80::[0-9a-f:]*) link-local', 'ipv6 address fe80::N link-local',
   'Arayüzün <b>yerel bağlantı (link-local)</b> adresini elle <code>$1</code> yapar. Her IPv6 arayüzünün <code>fe80</code> ile başlayan, yalnızca o kabloda geçerli bir adresi vardır; router’lar birbirini ve bilgisayarlar ağ geçidini bu adresle tanır. Kendiliğinden oluşan uzun adres yerine kısa ve akılda kalan bir adres (<code>fe80::1</code>) vermek, çıktıları okumayı kolaylaştırır.', None,
-  'Sondaki <code>link-local</code> sözcüğü unutulursa komut reddedilir. Aynı yerel adresi farklı kablolardaki arayüzlerde yeniden kullanabilirsin; aynı kabloda iki cihaza veremezsin.')
+  'Sondaki <code>link-local</code> sözcüğü unutulursa komut reddedilir. Aynı yerel adresi farklı kablolardaki arayüzlerde yeniden kullanılabilir; aynı kabloda iki cihaza verilemez.')
 E('v6eui', r'\(config-(?:sub)?if', r'ipv6 address ([0-9a-f:]+)/(\d+) eui-64', 'ipv6 address ÖNEK/64 eui-64',
   'Arayüze IPv6 adresini <b>yarı otomatik</b> verir: ağ kısmını (<code>$1</code>, ilk $2 bit) sen yazarsın, cihaz kısmını router kendi MAC adresinden üretir (EUI-64). Böylece her arayüze elle benzersiz numara düşünmen gerekmez.',
   ('Sonuç', '$D# show ipv6 interface brief\nGigabitEthernet0/0         [up/up]\n    FE80::260:5CFF:FE12:3A01\n    2001:DB8:1:0:260:5CFF:FE12:3A01      ← son yarı MAC’ten türedi (ortasında FF:FE)'), None)
 E('v6addr', r'\(config-(?:sub)?if', r'ipv6 address ([0-9a-f:]+)/(\d+)', 'ipv6 address ADRES/ÖNEK',
   'Arayüze <code>$1</code> IPv6 adresini verir. Eğik çizgiden sonraki <code>$2</code> önek uzunluğudur ve IPv4’teki alt ağ maskesinin işini görür: adresin ilk $2 biti ağı, kalanı cihazı gösterir. <code>::</code>, “aradaki sıfır grupları” demektir ve bir adreste yalnızca bir kez kullanılabilir.',
   ('Kontrol', '$D# show ipv6 interface brief\nGigabitEthernet0/0         [up/up]\n    FE80::1\n    $1'),
-  'IPv6’da maske ayrı yazılmaz, adrese <code>/$2</code> olarak yapıştırılır. Arayüzü <code>no shutdown</code> ile açmayı unutma.')
+  'IPv6’da maske ayrı yazılmaz, adrese <code>/$2</code> olarak yapıştırılır. Arayüzü <code>no shutdown</code> ile açmak unutulmamalıdır.')
 E('v6route', r'\(config\)#', r'ipv6 route (\S+) (\S+)', 'ipv6 route HEDEF/ÖNEK SONRAKİ-DURAK',
   lambda m, x: ('IPv6 <b>varsayılan rotasıdır</b>: <code>::/0</code> “bütün IPv6 adresleri” demektir (IPv4’teki 0.0.0.0 0.0.0.0’ın karşılığı). Tabloda yeri olmayan her paket <code>%s</code> adresine yollanır.' % m.group(2)) if m.group(1) == '::/0'
   else ('IPv6 için statik rota yazar: “<code>%s</code> ağına gidecek paketleri <code>%s</code> adresindeki komşu router’a ver.” IPv4’teki <code>ip route</code> ile aynı mantıktır; tek fark maskenin ayrı yazılmayıp hedefe <code>/önek</code> olarak eklenmesidir.' % (m.group(1), m.group(2))),
   ('Kontrol', '$D# show ipv6 route\nS   $1 [1/0]\n     via $2'),
-  'Dönüş yolunu karşı router’a da yazmalısın. Önce <code>ipv6 unicast-routing</code> açık olmalıdır.')
+  'Dönüş yolu karşı router’a da yazılmalıdır. Önce <code>ipv6 unicast-routing</code> açık olmalıdır.')
 E('v6ospfif', r'\(config-(?:sub)?if', r'ipv6 ospf (\d+) area (\d+)', 'ipv6 ospf SÜREÇ area N',
-  'IPv6 OSPF’i (OSPFv3) <b>doğrudan bu arayüzde</b> açar: arayüz $1 numaralı sürece ve <b>alan $2</b> içine girer, üzerindeki IPv6 ağı duyurulur. IPv4 OSPF’ten farkı budur: orada <code>network</code> satırıyla ağ tarif edilir, burada OSPF’i istediğin her arayüzün içine tek tek yazılır.', None,
+  'IPv6 OSPF’i (OSPFv3) <b>doğrudan bu arayüzde</b> açar: arayüz $1 numaralı sürece ve <b>alan $2</b> içine girer, üzerindeki IPv6 ağı duyurulur. IPv4 OSPF’ten farkı budur: orada <code>network</code> satırıyla ağ tarif edilir, burada OSPF, istenen her arayüzün içine tek tek yazılır.', None,
   'Bir arayüzü atlarsan o ağ duyurulmaz. Hattın iki ucunda alan numarası aynı olmalıdır.')
 E('v6routerospf', r'\(config', r'ipv6 router ospf (\d+)', 'ipv6 router ospf SÜREÇ',
   'IPv6 OSPF (OSPFv3) sürecinin ayar moduna girer; satır başı <code>(config-rtr)#</code> olur. Burada en çok <code>router-id</code> verilir: OSPFv3 kimlik olarak yine IPv4 biçiminde bir numara ister ve router’da hiç IPv4 adresi yoksa numarayı kendisi bulamaz.', None, None)
 E('showv6intbr', r'[#>]$', r'show ipv6 interface brief', 'show ipv6 interface brief',
-  'Bütün arayüzleri IPv6 adresleriyle özetler. Her arayüzün altında iki adres görürsün: <code>FE80</code> ile başlayan yerel bağlantı adresi ve senin verdiğin küresel adres. Köşeli parantez arayüzün durumudur.',
+  'Bütün arayüzleri IPv6 adresleriyle özetler. Her arayüzün altında iki adres görünür: <code>FE80</code> ile başlayan yerel bağlantı adresi ve elle verilen küresel adres. Köşeli parantez arayüzün durumudur.',
   'GigabitEthernet0/0         [up/up]\n    FE80::1\n    2001:DB8:1::1\nGigabitEthernet0/1         [administratively down/down]\n    unassigned', None)
 E('showv6nei', r'[#>]$', r'show ipv6 neighbors', 'show ipv6 neighbors',
   'IPv6 komşu tablosunu gösterir: aynı ağdaki cihazların IPv6 adresi ve MAC adresi eşleşmeleri. IPv4’teki ARP tablosunun IPv6 karşılığıdır (IPv6’da ARP yoktur; bu işi Komşu Keşfi, NDP yapar).',
@@ -120,7 +120,7 @@ E('showv6route', r'[#>]$', r'show ipv6 route(?: (ospf|static|connected))?', 'sho
 GRP = 'GRE tüneli ve IPsec VPN'
 E('seclic', r'\(config\)#', r'license boot module (\S+) technology-package securityk9', 'license boot module c2900 technology-package securityk9',
   'Router’ın <b>güvenlik paketini</b> açar. 2911 gibi router’larda <code>crypto</code> ile başlayan IPsec komutları bu paket açılmadan kabul edilmez. <code>c2900</code> router ailesinin adıdır, <code>securityk9</code> ise paketin adıdır.',
-  None, 'Sözleşme sorusuna <code>yes</code> yaz. Paket, ayarı kaydedip router’ı yeniden başlatınca açılır; <code>show version</code> çıktısının sonunda <code>security</code> satırında <code>securityk9</code> görünür.', GRP)
+  None, 'Sözleşme sorusuna <code>yes</code> yazılır. Paket, ayarı kaydedip router’ı yeniden başlatınca açılır; <code>show version</code> çıktısının sonunda <code>security</code> satırında <code>securityk9</code> görünür.', GRP)
 E('tunsrc', r'\(config-if', r'tunnel source (\S+)', 'tunnel source ARAYÜZ',
   'Tünelin <b>bu uçtaki çıkış noktasını</b> belirler: tünele giren paketler <code>$1</code> arayüzünün adresi kaynak gösterilerek internete çıkar. Bu, router’ın internete bakan arayüzüdür.', None, None, GRP)
 E('tundst', r'\(config-if', r'tunnel destination ' + IP, 'tunnel destination IP',
@@ -156,7 +156,7 @@ E('cmapmatch', r'\(config-crypto-map\)#', r'match address (\S+)', 'match address
 E('cmappeer', r'\(config-crypto-map\)#', r'set peer ' + IP, 'set peer KARŞI-IP',
   'Şifrelenen trafiğin <b>gönderileceği karşı router’ı</b> belirler: <code>$1</code>, öteki şubenin internete bakan adresidir.', None, None)
 E('cmapts', r'\(config-crypto-map\)#', r'set transform-set (\S+)', 'set transform-set AD',
-  'Bu VPN’de verinin <b>hangi yöntem paketiyle</b> korunacağını seçer: daha önce tanımladığın <code>$1</code>.', None, 'Ad, <code>crypto ipsec transform-set</code> satırındakiyle harfi harfine aynı olmalıdır.')
+  'Bu VPN’de verinin <b>hangi yöntem paketiyle</b> korunacağını seçer: daha önce tanımlanan <code>$1</code>.', None, 'Ad, <code>crypto ipsec transform-set</code> satırındakiyle harfi harfine aynı olmalıdır.')
 E('cmapif', r'\(config-if', r'crypto map (\S+)', 'crypto map AD  (arayüzde)',
   '<code>$1</code> haritasını bu arayüze <b>uygular</b>; VPN ancak şimdi devreye girer. Harita internete bakan arayüze konur: router buradan çıkan her pakete bakar, “ilginç trafik” listesine uyanı şifreleyip karşı router’a yollar.',
   '*Jan  3 07:16:26.785: %CRYPTO-6-ISAKMP_ON_OFF: ISAKMP is ON', 'Haritayı iç ağa bakan arayüze koyarsan hiçbir şey şifrelenmez.')
@@ -165,7 +165,7 @@ E('showisakmp', r'[#>]$', r'show crypto isakmp sa', 'show crypto isakmp sa',
   'dst             src             state          conn-id slot status\n200.0.0.1       100.0.0.1       QM_IDLE           1001    0 ACTIVE\n\nQM_IDLE + ACTIVE → birinci aşama tamam, tünel hazır',
   'Tablo boşsa henüz ilginç trafik geçmemiştir: tünel, ilk paket gelince kurulur. Bir iç ağdan diğerine ping at ve yeniden bak (ilk birkaç ping kaybolabilir).')
 E('showcmap', r'[#>]$', r'show crypto map', 'show crypto map',
-  'Haritanın içeriğini tek ekranda gösterir: karşı router, şifrelenecek trafiği seçen liste, kullanılan yöntem paketi ve haritanın uygulandığı arayüz. Yazım hatası ararken iki router’ın çıktısını yan yana koyarsın.',
+  'Haritanın içeriğini tek ekranda gösterir: karşı router, şifrelenecek trafiği seçen liste, kullanılan yöntem paketi ve haritanın uygulandığı arayüz. Yazım hatası ararken iki router’ın çıktısı yan yana konur.',
   'Crypto Map VPNMAP 10 ipsec-isakmp\n        Peer = 200.0.0.1\n        Extended IP access list 110\n        Transform sets={ VPNSET, }\n        Interfaces using crypto map VPNMAP:\n                GigabitEthernet0/0', None)
 
 GRP = 'ASA güvenlik duvarı'
@@ -178,5 +178,5 @@ E('webvpnen', r'\(config-webvpn\)#', r'enable (\S+)', 'enable ARAYÜZ-ADI',
 
 GRP = 'Genel kalıplar'
 E('no', None, r'no (.+)', 'no KOMUT',
-  'Başındaki <code>no</code>, arkasından gelen ayarı <b>kaldırır ya da kapatır</b>: burada <code>$1</code> geri alınıyor. IOS’ta tek bir ayar satırını silen ayrı bir komut yoktur; bir satırı silmek için aynı satırı başına <code>no</code> koyarak yazarsın.',
+  'Başındaki <code>no</code>, arkasından gelen ayarı <b>kaldırır ya da kapatır</b>: burada <code>$1</code> geri alınıyor. IOS’ta tek bir ayar satırını silen ayrı bir komut yoktur; bir satırı silmek için aynı satırı başına <code>no</code> koyarak yazılır.',
   None, None, GRP)

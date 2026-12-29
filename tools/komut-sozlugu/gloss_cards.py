@@ -139,7 +139,7 @@ CARDS.update({
   neden='On portu aynı VLAN’a koymak için on kez <code>interface …</code> yazmak hem uzundur hem hataya açıktır.',
   parts=lambda m: [('interface', 'Kalıp: arayüz seçiyorum.'), ('range', 'Seçenek: tek port değil, bir aralık.'), (m.group(1), 'Değer: ilk port, tire, son portun numarası.')],
   oku='$1 aralığındaki portların hepsini birden seç.',
-  kontrol='Satır başı <code>(config-if-range)#</code> olur; bundan sonra yazdığın her komut aralıktaki bütün portlara uygulanır.',
+  kontrol='Satır başı <code>(config-if-range)#</code> olur; bundan sonra yazılan her komut aralıktaki bütün portlara uygulanır.',
   sira=('<code>fa0/5</code> ile <code>fa0/8</code> arasındaki dört portu birden seç.', '<code>interface range fa0/5 - 8</code>')),
  'swaccess': dict(
   neden='Bir switch portu iki türden biri olur: tek VLAN taşıyan erişim (access) portu ya da çok VLAN taşıyan trunk. Bilgisayar takılan port access olmalıdır; bunu açıkça yazmazsan port, karşı ucun teklifine göre kendiliğinden trunk olmaya çalışabilir.',
